@@ -3,66 +3,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { loadNXI } from './helpers.mjs';
+import { loadNXI, fakeClock, fakeFetch } from './helpers.mjs';
 
 const fx = (name) => JSON.parse(readFileSync(new URL(`fixtures/${name}.json`, import.meta.url), 'utf8'));
 const plain = (v) => JSON.parse(JSON.stringify(v));
 const NOW = Date.parse('2026-12-15T19:52:00Z');
 const SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
-
-// ---------------------------------------------------------------- virtual clock + fake fetch
-function fakeClock() {
-  let now = 0;
-  let seq = 0;
-  const timers = [];
-  const flush = async () => { for (let i = 0; i < 10; i++) await new Promise((r) => setImmediate(r)); };
-  return {
-    now: () => now,
-    setTimeout(fn, ms) { const id = ++seq; timers.push({ id, at: now + (ms || 0), fn }); return id; },
-    clearTimeout(id) { const i = timers.findIndex((t) => t.id === id); if (i !== -1) timers.splice(i, 1); },
-    // Run timers in time order until nothing is left (or a limit), flushing promise jobs in between.
-    async runAll(limit = 10000, partial = false) {
-      for (let n = 0; n < limit; n++) {
-        await flush();
-        if (timers.length === 0) return;
-        timers.sort((a, b) => a.at - b.at || a.id - b.id);
-        const t = timers.shift();
-        now = Math.max(now, t.at);
-        t.fn();
-      }
-      await flush();
-      if (!partial) throw new Error('clock limit');
-    },
-  };
-}
-
-// routes: [ [RegExp|string, { status, body } | 'network' | 'hang' | fn(url)] ]. Unmatched URLs answer 'network'.
-function fakeFetch(clock, routes, latency = 40) {
-  const log = [];
-  let inFlight = 0;
-  let maxInFlight = 0;
-  const fetch = (url, init) => {
-    log.push({ url, init, at: clock.now() });
-    inFlight++;
-    maxInFlight = Math.max(maxInFlight, inFlight);
-    const route = routes.find(([m]) => (typeof m === 'string' ? url === m : m.test(url)));
-    let answer = route ? route[1] : 'network';
-    if (typeof answer === 'function') answer = answer(url);
-    return new Promise((resolve, reject) => {
-      const done = (fn) => { inFlight--; fn(); };
-      if (answer === 'hang') {
-        init.signal.addEventListener('abort', () => done(() => reject(new Error('AbortError'))));
-        return;
-      }
-      clock.setTimeout(() => {
-        if (answer === 'network') return done(() => reject(new TypeError('Failed to fetch')));
-        const text = typeof answer.body === 'string' ? answer.body : JSON.stringify(answer.body);
-        done(() => resolve({ status: answer.status, text: async () => text }));
-      }, latency);
-    });
-  };
-  return { fetch, log, stats: () => ({ maxInFlight }) };
-}
 
 function setup(routes, latency) {
   const clock = fakeClock();

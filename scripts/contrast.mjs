@@ -1,4 +1,4 @@
-// NXI contrast.mjs: numeric WCAG contrast check for the theme colour pairs in src/styles.css (Nx theme, ADR-0013).
+// NXI contrast.mjs: numeric WCAG contrast check for the theme colour pairs in src/styles.css (Nx theme ADR-0013; card ADR-0016).
 // Reads the [data-theme] custom properties and prints ratio per pair; exit 1 if any is below AA.
 import { readFileSync } from 'node:fs';
 
@@ -21,6 +21,10 @@ const pairs = [
   ['muted', 'bg', 4.5], ['muted', 'panel', 4.5], ['muted', 'accent-soft', 4.5],
   ['accent', 'bg', 4.5], ['accent', 'panel', 4.5], ['on-accent', 'accent', 4.5],
   ['accent', 'accent-soft', 3],
+  // Phase 05 card: indicators level word and bar on the card panel; launch-button labels on the brand colours.
+  // The launch labels are 1.2rem bold (19.2 px >= 18.66 px bold = WCAG "large text"), so their AA minimum is 3:1.
+  ['ind-gray', 'panel', 4.5], ['ind-amber', 'panel', 4.5], ['ind-red', 'panel', 4.5],
+  ['vt-fg', 'vt-bg', 4.5], ['ipinfo-fg', 'ipinfo-bg', 3],
 ];
 let bad = 0;
 for (const sel of [':root[data-theme="dark"]', ':root[data-theme="light"]']) {

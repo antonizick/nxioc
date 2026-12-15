@@ -256,6 +256,46 @@
     if (memo.value) run();
   }
 
+  function rowOf(target) {
+    return target && typeof target.closest === 'function' ? target.closest('li.ioc') : null;
+  }
+
+  // Keyboard opens anchor the card just right of the value text, at the row's top edge (R15).
+  function rowAnchor(row) {
+    const value = row.firstChild && row.firstChild.getBoundingClientRect ? row.firstChild : row;
+    const v = value.getBoundingClientRect();
+    const r = row.getBoundingClientRect();
+    return { x: Math.min(v.right, r.right), y: r.top };
+  }
+
+  // Lookups start only here, on a click or Enter/Space on a row (S2); never during extraction.
+  function bindCard(container) {
+    container.addEventListener('click', function (e) {
+      if (e.button !== 0) return;
+      const row = rowOf(e.target);
+      if (!row || !row.nxiIoc || !container.contains(row)) return;
+      if (NXI.card.consumeToggle(row)) return; // this click's pointerdown just closed the same row's card
+      NXI.card.open(row.nxiIoc, { x: e.clientX, y: e.clientY }, row);
+    });
+    container.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const row = rowOf(e.target);
+      if (!row || row !== e.target || !row.nxiIoc) return;
+      e.preventDefault(); // Space would scroll the pane
+      NXI.card.open(row.nxiIoc, rowAnchor(row), row);
+    });
+    let lastRow = null;
+    function blip(e) {
+      const row = rowOf(e.target);
+      if (row === lastRow) return;
+      lastRow = row;
+      if (row && row.nxiIoc) NXI.audio.hover(row.nxiIoc.type);
+    }
+    container.addEventListener('mouseover', blip);
+    container.addEventListener('focusin', blip);
+    container.addEventListener('mouseleave', function () { lastRow = null; });
+  }
+
   function init() {
     const byId = function (id) { return document.getElementById(id); };
     bindTheme(byId('toggle-theme'));
@@ -267,9 +307,16 @@
     const say = makeStatus(byId('status'));
     const list = new IocList(byId('iocs'), byId('iocs-empty'), say, NXI.display);
     NXI.iocList = list;
-    NXI.display.onChange(function (mode) { list.refreshMode(mode); });
+    NXI.display.onChange(function (mode) { list.refreshMode(mode); NXI.card.refreshMode(mode); });
+    // Live lookups switched off (A5): drop queued requests; an open card shows the "Live lookups are off" note.
+    byId('toggle-live').addEventListener('click', function () { if (!NXI.prefs.live.on) NXI.lookup.abortPending(); });
+    // Sounds: the AudioContext is created or resumed only on a user gesture while Sounds is on (R16).
+    byId('toggle-sound').addEventListener('click', function () { NXI.audio.prime(); });
+    document.addEventListener('pointerdown', function () { NXI.audio.prime(); }, true);
+    document.addEventListener('keydown', function () { NXI.audio.prime(); }, true);
     bindCopy(byId('btn-copy'), list, say);
     bindMemo(byId('memo'), list, say);
+    bindCard(byId('iocs'));
   }
 
   NXI.app = { copyText: copyText, fallbackCopy: fallbackCopy, PAGE: PAGE };
