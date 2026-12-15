@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: 22
       - name: Unit tests
-        run: node --test tests/
+        run: node --test tests/*.test.mjs
       - name: Policy gates
         run: node scripts/check.mjs
       - name: Theme contrast (WCAG AA)

@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+- CI (found in Phase 03): runs `node --test tests/*.test.mjs` (Node 22 does not accept a directory there); the 2 MiB performance test uses a looser budget under `CI`.
+
 ### Changed
 - IOC pane (Phase 03): `#iocs` is no longer an `aria-live` region; a separate `#status` line announces counts and copy results. The IOC pane scrolls internally instead of growing the page. `scripts/contrast.mjs` also checks text on the hovered-row background.
 
