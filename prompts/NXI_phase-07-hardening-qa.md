@@ -43,4 +43,4 @@ Full `node --test tests/` (report counts), `node scripts/check.mjs`, plus the ne
 - Reduced motion was verified only by the CSS rule (no emulation tool was available): confirm with DevTools rendering emulation.
 - The card does not yet truncate very long values (hostile-input task): long strings wrap (`overflow-wrap: anywhere`) and the card scrolls inside `max-height`. Add truncation if the 10,000-port test makes the card unusable.
 - The header link button (ADR-0018) is a new link-out: include it in the S5 link audit (only http(s), `noopener noreferrer`).
-- The `nxi_card_demo.gif` export from the extension did not land on this machine; record the GIF in Phase 07's browser pass if one is wanted.
+- The Phase 05 demo GIF is `docs/qa/NXI_phase05-card-demo.gif`. Brave asks where to save each download, so an extension GIF export waits in a Save As dialog: tell Nick to save it.
