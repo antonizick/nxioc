@@ -1,0 +1,31 @@
+// NXI contrast.mjs: numeric WCAG contrast check for the theme colour pairs in src/styles.css.
+// Reads the [data-theme] custom properties and prints ratio per pair; exit 1 if any is below AA.
+import { readFileSync } from 'node:fs';
+
+const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+const lum = (hex) => {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+const block = (sel) => {
+  const m = css.match(new RegExp(sel.replace(/[[\]]/g, '\\$&') + '\\s*\\{([^}]*)\\}'));
+  const vars = {};
+  for (const [, k, v] of m[1].matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})/g)) vars[k] = v;
+  return vars;
+};
+const pairs = [['text', 'bg'], ['text', 'pane'], ['muted', 'pane'], ['muted', 'bg'], ['btn-text', 'btn'], ['btn-text', 'btn-pressed'],
+  ['toggle-text', 'toggle'], ['toggle-text', 'toggle-on'], ['link', 'bg'], ['focus', 'bg'], ['focus', 'pane']];
+let bad = 0;
+for (const sel of [':root[data-theme="dark"]', ':root[data-theme="light"]']) {
+  const v = block(sel);
+  for (const [f, b] of pairs) {
+    if (!v[f] || !v[b]) continue;
+    const r = ratio(v[f], v[b]);
+    const min = f === 'focus' ? 3 : 4.5;
+    if (r < min) bad++;
+    console.log(`${r < min ? 'FAIL' : 'ok  '} ${sel.match(/"(\w+)"/)[1]} ${f} ${v[f]} on ${b} ${v[b]} = ${r.toFixed(2)}:1 (min ${min})`);
+  }
+}
+process.exit(bad ? 1 : 0);
