@@ -1,0 +1,116 @@
+# NXI: IOC Extractor Specification
+
+> **Amendments override earlier sections.** §1–§3 are the owner's source brief, reformatted only. §4 is the Phase 00 refinement and wins wherever the two disagree.
+
+**Source:** Nick's `/phased-project` request of 2026-12-15 06:24 CST (text plus the layout sketch `docs/NXI_source-sketch.png`). No earlier `ioc-extractor` code existed anywhere on the machine or in claude.ai artifacts (checked in Phase 00), so this is a greenfield build: the sketch defines the base app and the text defines how it is enriched.
+
+## 1. Base app (from the sketch)
+
+![Source sketch](NXI_source-sketch.png)
+
+Three areas, left to right:
+
+1. **User Memo Field.** The user can paste massive amounts of text into this block.
+2. **Extracted IOC pane.** Using JavaScript, when the user puts text in the memo block, this pane updates itself and fills only with the IOCs extracted from that text (IP addresses, domain names and hashes).
+3. **Three orange buttons.** They let the user show the IOCs either as raw text or "defanged", with brackets around the last dot, so that a domain name or an IP address looks like `[.]`.
+
+## 2. Revision brief (verbatim intent)
+
+Revise /ioc-extractor to run with ZERO API keys. Vanilla HTML/CSS/JS only, no frameworks/build/deps.
+
+### 2.1 Primary mode (live, keyless)
+On IOC left-click, the popover fires plain HTTPS `fetch()` calls to CORS-enabled, auth-free endpoints and renders whatever comes back. Fire them sequentially with a small delay, cache per IOC for the session, and only fetch on click (never during extraction). Any source that fails, 403s or times out is skipped silently; never block the card on it.
+
+**IP addresses**
+| Endpoint | Gives |
+|---|---|
+| `https://rdap.org/ip/{ip}` | network name, CIDR block (start-end), org handle/name, ASN, country [subnet + owner] |
+| `https://stat.ripe.net/data/prefix-overview/data.json?resource={ip}` | ASN, prefix, holder, RIR [cross-check] |
+| `https://stat.ripe.net/data/rir/data.json?resource={ip}&lod=1` | allocation type, country |
+| `https://internetdb.shodan.io/{ip}` | open ports, hostnames, CPEs, tags (tor/vpn/proxy/cloud/residential/hosting), known CVE count |
+| `https://ipinfo.io/{ip}/json` | try it; if it returns 401/429, just hide that row |
+
+**Domains**
+| Endpoint | Gives |
+|---|---|
+| `https://dns.google/resolve?name={domain}&type=A` (and MX, NS) | A records; then resolve the first IP through the IP pipeline above |
+| `https://rdap.org/domain/{domain}` | registrar, creation/expiry dates, status flags, nameservers |
+
+**Hashes**
+| Endpoint | Gives |
+|---|---|
+| `https://hashlookup.circl.lu/lookup/sha256/{hash}` (also `/md5/`, `/sha1/`) | known filename/source, or "not found" |
+
+### 2.2 Fallback mode (always present, not a substitute)
+Every popover ends with two crafted launch links that open in a new tab, `target="_blank" rel="noopener noreferrer"`:
+- **VirusTotal**: `https://www.virustotal.com/gui/ip-address/{ip}` | `/gui/domain/{domain}` | `/gui/file/{sha256}`
+- **IPinfo**: `https://ipinfo.io/{ip}` (IPs only)
+
+Style them as prominent action buttons in the VT and IPinfo brand colours. Keyless VT verdicts are impossible, so the reputation block shows a neutral "Reputation checks live on VirusTotal" state plus the launch button, **not** a fake or guessed verdict. Never invent scores.
+
+## 3. Card content
+- **Header:** IOC value (monospace, defang-aware), type chip, copy button, and a colour-coded risk strip derived only from real signals (e.g. InternetDB tor/vpn/proxy tags plus open-port count → gray/amber/red; no signal = neutral gray). Label it clearly as "indicators", not "VirusTotal score".
+- **Sections:** Location (city/region/country plus flag, from RDAP/RIPEstat), Network (ASN, org owner, CIDR block, allocation type), Exposure (ports/CVEs/hostnames/tags), Domain (registrar, age, NS), Hash (known-file status).
+- Per-section skeleton while loading; inline "unavailable from keyless source" text on failure. Never an empty card or a crashed card.
+- **Keep:** dark/light themes, Web Audio hover blips (default off), subtle motion, reduced-motion support, click-off/Esc/scroll dismiss, on-screen edge clamping, offset from the cursor.
+
+### 3.1 Deliverables
+Working files, tested in a browser with a mixed sample paste. Verify in DevTools Network that the keyless endpoints actually return and render, and that every launch link resolves to the correct VT/IPinfo URL for each IOC type. The README notes what is live and what is a link-out, and lists the known limitation that keyless IPinfo calls are usually rate-limited.
+
+---
+
+## 4. Amendments (v1, 2026-12-15 06:38 CST)
+
+These amendments supersede conflicting text in the earlier sections. Each amendment that records a decision has an entry in `docs/NXI_DECISIONS.md`.
+
+### 4.1 Decisions confirmed by the project owner
+| ID | Topic | Decision |
+|---|---|---|
+| A1 | Project prefix | `NXI` (repo folder `nxioc`). ADR-0001. |
+| A2 | Hash lookups vs CORS | Phase 00 probe (curl, 2026-12-15 06:30 CST): `hashlookup.circl.lu` returns `Access-Control-Allow-Origin: https://hashlookup.circl.lu` for every origin (`null`, `http://localhost:8000`, `https://example.github.io`), including the OPTIONS preflight, so browser fetches from this app will almost certainly be CORS-blocked. **Decision: try it anyway, then degrade.** The fetch stays; if it fails, the Hash section shows "unavailable from keyless source" and the VT button. No proxy. Phase 07 records what the browser actually did. ADR-0002. |
+| A3 | The three orange buttons | **Raw / Defanged / Copy all.** Raw and Defanged are a two-state display toggle (exactly one active); Copy all copies the whole list in the current display mode. ADR-0003. |
+| A4 | Repo and licence | Private GitHub repo, MIT licence. Making it public needs Nick's explicit confirmation in-session. ADR-0004. |
+| A5 | Opsec and privacy of live lookups | A one-line notice names the third parties a click contacts, and a header **"Live lookups"** toggle (default **ON**, remembered in `localStorage`). When it is OFF, a card shows the value, the type chip, the neutral indicators strip and the launch buttons only, and makes no network request. ADR-0005. |
+| A6 | Browser QA scope | Chromium and Brave (both installed). Record Brave Shields effects on any source. Edge and Firefox are out of scope. ADR-0006. |
+| A7 | Delivery | Open `index.html` by double-clicking it (`file://`), with classic `<script>` files and no ES modules (Chromium blocks module scripts over `file://`). It must also work unchanged from any static server. ADR-0007. |
+
+### 4.2 Technical refinements
+- **R1 CORS probe of the other endpoints (Phase 00, curl, not yet a browser).** rdap.org (`/ip/`, `/domain/`) sends ACAO `*` on its 302 and on the registry it redirects to (seen: `rdap.arin.net`, `rdap.verisign.com`). stat.ripe.net (both), internetdb.shodan.io, ipinfo.io/json and dns.google all send ACAO `*`, including for `Origin: null` (the `file://` case). InternetDB returned HTTP 200 for a private address (`10.0.0.1`). Phase 04 re-checks with captured fixtures and Phase 07 confirms in the browser.
+- **R2 Defang rule.** Per the sketch, only the **last** dot is bracketed: `evil.example[.]com`, `198.51.100[.]7`. For IPv6, the last colon becomes `[:]`. Hashes are never changed. The defanged form is a display and copy form only; lookups and link-outs always use the raw value.
+- **R3 Input refanging.** Pasted text is often already defanged. Before matching, extraction normalises `[.]`, `(.)`, `{.}`, `[dot]`, `(dot)`, `hxxp`/`hxxps`, `[:]` and `[at]`/`[@]`. It works on a copy; the memo text the user typed is never rewritten.
+- **R4 IOC types.** IPv4; IPv6 (strict grammar, including `::` compression; no zone IDs); domains (valid labels plus a TLD from an embedded IANA root-zone snapshot, so `file.exe` and `readme.md` do not match, generated by a script and committed as data); hashes MD5 (32 hex), SHA-1 (40), SHA-256 (64). A hex run of any other length, or one embedded in a longer hex run, is not a hash. Hosts are taken from URLs and from email addresses (the domain part). No separate URL type in v1.
+- **R5 Ordering, de-duplication and grouping.** Case-insensitive de-duplication (domains and hashes in lower case). Grouped as IPs, Domains, Hashes with counts; first-appearance order within a group.
+- **R6 Private and reserved addresses.** RFC 1918, loopback, link-local, CGNAT (100.64/10), documentation, multicast, unspecified, IPv6 ULA/link-local/loopback are extracted and shown with a "private/reserved" marker, but **no live lookups are made** for them (the data is meaningless and the address may be internal). The launch buttons are still shown.
+- **R7 Extraction performance.** Extraction is debounced (about 150 ms) and must handle a 2 MB paste in under 250 ms on the reference machine (measured in Phase 07). Rendering a long list must not freeze the page (render in chunks or cap the visible rows with a count, Phase 03's choice, recorded as an ADR).
+- **R8 Lookup engine.** A single global FIFO queue; one request in flight; about 250 ms between requests; 8 s timeout per request (`AbortController`). `fetch` options: `credentials: 'omit'`, `referrerPolicy: 'no-referrer'`, `mode: 'cors'`, `cache: 'default'`. Results are cached per IOC value in an in-memory `Map` for the page session (never persisted). Reopening a card renders from the cache at once. A click on a different IOC while one is loading moves the new IOC's requests to the front; results for a closed card still fill the cache.
+- **R9 Failure semantics.** Network error, CORS block, non-2xx, timeout or unparseable JSON all count as "source unavailable": nothing is thrown to the UI, the source's rows are hidden, and a section with no available source shows "unavailable from keyless source". The ipinfo row is hidden entirely on 401/403/429 (the brief). InternetDB 404 (`{"detail":"No information available"}`) is a valid "no exposure data" result, not a failure.
+- **R10 Domain pipeline.** `dns.google` A, then MX, then NS, then `rdap.org/domain`; the first A record (if any, and if public) then goes through the IP pipeline, its results shown under a "Resolves to" subheading inside the same card. Domain age = now minus the RDAP `registration` event.
+- **R11 Location data.** RDAP and RIPEstat give a country at best; city and region come only from ipinfo when it answers. The flag is the regional-indicator emoji built from the ISO country code, so no image assets are needed. With no city or region, show the country only. Never guess.
+- **R12 Indicators strip (risk strip) rule, pure function.** Red: an InternetDB tag of `tor`, `vpn`, `proxy`, `malware`, `c2` or `compromised`, or `vulns.length > 0`. Amber: any other InternetDB tag (for example `cloud`, `hosting`, `self-signed`, `starttls`), or 5 or more open ports. Gray: no signal or no data. The label always reads "Indicators" with the reasons listed (for example "tor · 3 ports"), never "score" or "VirusTotal". Domains use their resolved IP's signals; hashes use CIRCL's "known file" as informational (gray, with a note) and never red. Phase 04 finalises the tag list against real InternetDB tag values and records it in an ADR.
+- **R13 VT file links for MD5 and SHA-1.** The brief names `/gui/file/{sha256}`. Default: use `/gui/file/{hash}` for all three hash types (VT's GUI is believed to accept MD5 and SHA-1 there). **Proposed** in ADR-0008; Phase 07 verifies it in the browser and, if it is false, MD5/SHA-1 cards use VT's search URL instead.
+- **R14 Script layout.** Classic scripts sharing one namespace, `globalThis.NXI = { extract, lookup, card, ... }`. Pure logic (`extract.js`, the normalisers and risk rule in `lookup.js`, the link builders) has no DOM access, so `node:test` can load it in a `vm` context. No dependencies, no build step, no `package.json` dependencies (a `package.json` is allowed only for `"scripts"` convenience, with zero dependencies).
+- **R15 Popover behaviour.** Opens on left-click (and Enter/Space on a focused IOC), anchored about 12 px right of and below the pointer (keyboard: next to the item), clamped inside the viewport with an 8 px margin, flipping side when needed. It dismisses on a click outside, Esc or page/pane scroll. Focus moves into the card and returns to the IOC on close; the card has `role="dialog"` and a label. One card at a time.
+- **R16 Motion and audio.** Subtle 120–180 ms fade and scale on the card and the pane updates; `prefers-reduced-motion: reduce` removes the transforms and transitions. Hover blips use a short Web Audio sine (about 40 ms, low gain), are **off by default**, have a header toggle remembered in `localStorage`, and create the `AudioContext` only after a user gesture.
+- **R17 Themes.** Dark (default, matching the sketch: charcoal background, green panes, orange buttons) and light. The initial theme follows `prefers-color-scheme` unless the user picked one, which is remembered in `localStorage`. Brand colours: VirusTotal blue and IPinfo blue/teal, with exact hex values verified by Phase 05 from each brand's public site or press kit, never guessed. Text on them must meet WCAG AA contrast.
+- **R18 Content Security Policy (meta tag).** `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https:; base-uri 'none'; form-action 'none'`. `connect-src` has to be `https:` because rdap.org redirects to many registry RDAP servers. Phase 02 verifies that `'self'` scripts load over `file://` in Chromium and Brave; if they do not, it records the working variant in an ADR.
+
+### 4.3 Security and privacy baseline (applies to every phase)
+- **S1 No HTML injection.** Pasted text and every API response are untrusted. Render with `textContent` and `createElement` only; never `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval` or `new Function`. `scripts/check.mjs` enforces this.
+- **S2 Only on click, only the clicked value.** No network request during extraction or on page load. A lookup sends only the clicked IOC (or its resolved IP) to the sources in §2.1, and nothing when "Live lookups" is OFF (A5). Pasted text never leaves the page.
+- **S3 Fixed endpoints.** Request URLs are built from a fixed template per source, with the IOC value validated by the extractor and URL-encoded. No user-controlled host. `scripts/check.mjs` fails on a `fetch(` call outside `src/lookup.js`.
+- **S4 No secrets, no keys, no telemetry.** No API keys anywhere, no analytics, no third-party scripts, fonts or CDNs. `localStorage` holds only the theme, audio and live-lookups preferences, never IOCs or text.
+- **S5 Link-outs.** Every external link uses `target="_blank" rel="noopener noreferrer"` with a URL built from a fixed template and the raw validated value.
+- **S6 Repo hygiene.** No real customer or incident data in tests or samples: use documentation ranges (RFC 5737/3849), reserved domains (`example.com`) and well-known public infrastructure (e.g. `8.8.8.8`, `1.1.1.1`) for fixtures. gitleaks runs in CI.
+
+### 4.4 Repository and publication requirement (mandatory)
+The project lives in a single Git repository, private on GitHub (A4), ready to publish. It must contain and keep accurate: README, LICENSE (MIT), NOTICE, THIRD_PARTY_NOTICES, SECURITY, CONTRIBUTING, CODE_OF_CONDUCT, CHANGELOG, .gitignore, .editorconfig, .github/ (CI, templates, Dependabot for GitHub Actions only), and docs/. There is no container, so `.dockerignore` is omitted (ADR-0009). Private data never gets committed; `.gitignore` and gitleaks enforce this.
+
+### 4.5 Owner questions (status as of 2026-12-15 06:38 CST)
+1. **Decided.** Prefix: `NXI` (A1).
+2. **Decided.** Hash CORS: try, then degrade (A2).
+3. **Decided.** Buttons: Raw / Defanged / Copy all (A3).
+4. **Decided.** Repo: private GitHub, MIT (A4).
+5. **Decided.** Opsec: notice plus "Live lookups" toggle, default ON (A5).
+6. **Decided.** Browsers: Chromium plus Brave (A6).
+7. **Decided.** Delivery: `file://`, classic scripts (A7).
+8. **Open (Needed by Phase 08).** Making the repo public: default is to keep it private. Ask Nick at release.

@@ -1,0 +1,114 @@
+# NXI: IOC Extractor Implementation Plan
+
+**Spec:** [`docs/NXI_SPECIFICATION.md`](docs/NXI_SPECIFICATION.md). **Decisions:** [`docs/NXI_DECISIONS.md`](docs/NXI_DECISIONS.md). **Agent rules:** [`CLAUDE.md`](CLAUDE.md). **Shared phase instructions:** [`prompts/NXI_shared-instructions.md`](prompts/NXI_shared-instructions.md)
+**Last updated:** 2026-12-15 06:43 CST (Phase 00, planning)
+
+> ⚠️ **Mandatory:** every agent that works on this project keeps this file accurate. **Before doing any other work, set your phase to `🔄 In progress` and commit that change to `main`** (claim protocol: `prompts/NXI_shared-instructions.md` §1a). Other agents read this table from `main`. At the end, set it to `✅ Complete` or `⛔ Blocked` and add a Phase Log entry. See `CLAUDE.md`.
+
+## How to run a phase
+Open Claude Code in `/home/nick/Work/nxioc` and type one of:
+- `/phase`: run the next eligible phase. It checks dependencies, tells you if you're on the wrong model, resumes an `In progress` phase, and asks about any open questions it needs.
+- `/phase NN`: run a specific phase.
+- `/phase status`: show progress and what's next, without doing any work.
+- `/phase-add [after NN] <request or file>`: plan a new lettered phase (`07a`) from a change request. No product work, no claim.
+
+**Optional hands-off runs (PhaseHypervisor):** `phx preflight /home/nick/Work/nxioc` asks the foreseeable questions once, then `phx run /home/nick/Work/nxioc` runs the remaining phases unattended through `/phase NN --auto`, honouring the Gate column. Manual `/phase` stays the standard way; you can switch between the two at any phase boundary, and `/phase` stops if a `phx` supervisor is running this plan.
+
+The agent merges a completed phase into `main` and pushes it without asking (Nick's standing git authority); review its close-out summary.
+
+Each phase is claimed by a `chore(plan): start phase NN` commit on `main` and runs in its own worktree, `../nxioc-phase-NN`, so parallel sessions never share a checkout. `/phase status` flags any branch or worktree whose row is not `🔄 In progress`.
+
+**Parallelism:** two pairs can run side by side. **Phase 03 (extraction) and Phase 04 (lookup engine)** both start once Phase 02 is complete: 02 places every script tag and stub, 03 owns `extract.js`/`tlds.js`/list rendering, and 04 owns `lookup.js`/`links.js`. **Phase 06 (README) can run alongside Phase 05 (card)** once 04 is complete: 06 touches no file under `src/` or `index.html`. Phase 05 waits for 03 and 04; Phase 07 waits for 05 and 06.
+
+**Gate column** (read only by PhaseHypervisor; manual `/phase` ignores it): `auto` = may run unattended; `review` = pause for Nick after it; `owner` = Nick starts it. Empty means `auto`.
+
+**Status values:** ⬜ Not started · 🔄 In progress · ⛔ Blocked · ✅ Complete. Always write the icon **and** the word.
+
+## Phases
+
+| Phase | Phase Name | Phase Purpose | AI Model to Use | Depends on | Status | Prompt to Initiate This Phase | Gate |
+|---|---|---|---|---|---|---|---|
+| 00 | Planning & spec refinement | Review source docs, resolve decisions, write the spec, plan and prompts | Opus 5.5 (`/model claude-opus-5-5`) | none | ✅ Complete | n/a (planning session) | owner |
+| 01 | Repository foundation & governance | MIT licence, governance files, CI with SHA-pinned actions + gitleaks, docs skeleton, private GitHub repo | Sonnet 5.5 (`/model claude-sonnet-5-5`) | 00 | ⬜ Not started | [prompts/NXI_phase-01-repo-foundation.md](prompts/NXI_phase-01-repo-foundation.md) | auto |
+| 02 | App shell, themes & quality gates | `index.html` three-pane layout per sketch, CSP, all script stubs in load order, themes/toggles/prefs, `scripts/check.mjs`, `node:vm` test helpers; CSP verified over `file://` | Sonnet 5.5 (`/model claude-sonnet-5-5`) | 01 | ⬜ Not started | [prompts/NXI_phase-02-app-shell.md](prompts/NXI_phase-02-app-shell.md) | auto |
+| 03 | Extraction core & IOC list | Pure `extract.js` (refang, IPv4/IPv6/domain/hash, reserved ranges, defang), IANA TLD snapshot, grouped list, Raw/Defanged/Copy all, 2 MB perf, sample file | Opus 5.5 (`/model claude-opus-5-5`) | 02 | ⬜ Not started | [prompts/NXI_phase-03-extraction-core.md](prompts/NXI_phase-03-extraction-core.md) | auto |
+| 04 | Keyless lookup engine & launch links | Captured fixtures, sequential queue + session cache + timeouts, silent failure, normalisers, domain→IP chain, indicators rule, VT/IPinfo link builders | Opus 5.5 (`/model claude-opus-5-5`) | 02 | ⬜ Not started | [prompts/NXI_phase-04-lookup-engine.md](prompts/NXI_phase-04-lookup-engine.md) | auto |
+| 05 | Popover card UI | Click-to-open card: header + indicators strip, progressive sections with skeletons/unavailable states, neutral VT block, brand launch buttons, positioning/dismissal/a11y, motion, audio blips | Opus 5.5 (`/model claude-opus-5-5`) | 03, 04 | ⬜ Not started | [prompts/NXI_phase-05-popover-card.md](prompts/NXI_phase-05-popover-card.md) | review |
+| 06 | README, usage & limitations | README with live vs link-out table, known limitations (ipinfo rate limit, hash CORS), privacy/opsec, user guide, verified third-party notices | Sonnet 5.5 (`/model claude-sonnet-5-5`) | 04 | ⬜ Not started | [prompts/NXI_phase-06-readme-docs.md](prompts/NXI_phase-06-readme-docs.md) | auto |
+| 07 | Hardening, security review & browser QA | Chromium + Brave matrix via DevTools Network, launch-link verification per type, threat model + hostile-input tests, perf, a11y, licence audit, close follow-ups | Opus 5.5 (`/model claude-opus-5-5`) | 05, 06 | ⬜ Not started | [prompts/NXI_phase-07-hardening-qa.md](prompts/NXI_phase-07-hardening-qa.md) | review |
+| 08 | Release 1.0.0 | Version, changelog release, reproducible zip, final report with generated timeline, `v1.0.0` tag; visibility per Nick | Sonnet 5.5 (`/model claude-sonnet-5-5`) | 07 | ⬜ Not started | [prompts/NXI_phase-08-release.md](prompts/NXI_phase-08-release.md) | review |
+
+## Timeline
+Generated by `scripts/phase_timeline.py` from the Phase Log and git; refreshed on `main` at every close-out, block, resume and `/phase-add`. Do not edit between the markers.
+
+<!-- phase-timeline:start (generated by scripts/phase_timeline.py; do not edit) -->
+![NXI timeline](docs/NXI_TIMELINE.svg)
+
+*Generated from the Phase Log Timeline bullets and git, as of 2026-12-15 06:43 CST. ≈ marks a time inferred from git or a heading. Idle gaps over 60 min start a new chart below and are collapsed in the image. Regenerate with `python3 scripts/phase_timeline.py --write`; do not edit by hand.*
+
+```mermaid
+gantt
+    title NXI session 1, 2026-12-15 06:24 to 06:43 CST
+    dateFormat YYYY-MM-DD HH:mm
+    axisFormat %H:%M
+    section Planning
+    Planning & spec refinement :done, p00, 2026-12-15 06:24, 2026-12-15 06:43
+```
+
+| Phase | Name | Started | Finished | Merged | Active | Blocked | Claim |
+|---|---|---|---|---|---:|---:|---|
+| 00 | Planning & spec refinement | 2026-12-15 06:24 CST | 06:43 |  | 19 m |  | n/a |
+
+**Totals:** elapsed 19 m (first recorded start to 2026-12-15 06:43 CST) · active phase time < 1 m (sum over phases) · blocked or paused 0 m · idle 0 m in 0 gap(s) over 60 min.
+
+**Not started:** 01, 02, 03, 04, 05, 06, 07, 08.
+<!-- phase-timeline:end -->
+
+### Model rationale
+- **Opus 5.5** for the phases where subtle correctness decides quality: **03** (the parsing grammar for IPv4/IPv6/domains/hashes, refanging, boundary cases, a performance budget on multi-MB input), **04** (async queue, cancellation, timeouts, cache state, defensive parsing of heterogeneous RDAP JSON, and the "never invent data" rule), **05** (complex interactive UI: progressive rendering, positioning and clamping, focus management, dismissal edge cases), and **07** (security review, threat model, real-browser verification).
+- **Sonnet 5.5** for well-specified scaffolding and writing: **01** (governance), **02** (layout, CSS themes, a lint script), **06** (docs), **08** (release mechanics).
+- Planning (00) ran on Opus 5.5.
+
+### Dependency graph
+```
+00 ─► 01 ─► 02 ─┬─► 03 ───────────┐
+                └─► 04 ─┬─────────┴─► 05 ─┐
+                        └─► 06 ───────────┴─► 07 ─► 08
+```
+
+### Definition of done (checked in the final phase)
+- [ ] Double-clicking `index.html` works in Chromium and Brave with zero runtime dependencies, no build and no API keys.
+- [ ] Pasting text fills the IOC pane (IPs, domains, hashes) live; Raw/Defanged/Copy all work; no network request during extraction.
+- [ ] Left-click opens the popover; requests are sequential, cached per IOC per session, only on click; failures are silent and sections show "unavailable from keyless source".
+- [ ] Every source in spec §2.1 is wired; DevTools Network evidence for each in `docs/NXI_QA.md`.
+- [ ] Every card ends with VT (all types) and IPinfo (IPs) launch buttons in brand colours, `target="_blank" rel="noopener noreferrer"`; URLs verified per IOC type.
+- [ ] The reputation block is neutral; the indicators strip is derived only from real signals and labelled "Indicators"; no invented scores anywhere.
+- [ ] Dark/light themes, audio blips (default off), subtle motion with reduced-motion support, click-off/Esc/scroll dismiss, edge clamping and cursor offset all verified.
+- [ ] Live lookups toggle and third-party notice present (ADR-0005).
+- [ ] README: live vs link-out table, known limitations including keyless ipinfo rate limiting and hashlookup CORS.
+- [ ] `node --test tests/` and `node scripts/check.mjs` green in CI; threat model and hostile-input tests done.
+- [ ] Private GitHub repo, MIT licence, governance files complete; `v1.0.0` tagged.
+
+## Owner questions
+| # | Question | Status / proposed default | Needed by |
+|---|---|---|---|
+| 1 | Project prefix | Decided 2026-12-15 06:38 CST: `NXI` (ADR-0001) | Phase 00 |
+| 2 | Hash lookups vs CIRCL's restrictive CORS | Decided 2026-12-15 06:38 CST: try, then degrade silently; no proxy (ADR-0002) | Phase 04 |
+| 3 | What the three orange buttons do | Decided 2026-12-15 06:38 CST: Raw / Defanged / Copy all (ADR-0003) | Phase 03 |
+| 4 | Repo hosting and licence | Decided 2026-12-15 06:38 CST: private GitHub, MIT (ADR-0004) | Phase 01 |
+| 5 | Opsec of live lookups | Decided 2026-12-15 06:38 CST: notice plus "Live lookups" toggle, default ON (ADR-0005) | Phase 02 |
+| 6 | Browser QA targets | Decided 2026-12-15 06:38 CST: Chromium and Brave (ADR-0006) | Phase 07 |
+| 7 | How the app is opened | Decided 2026-12-15 06:38 CST: `file://` with classic scripts (ADR-0007) | Phase 02 |
+| 8 | Make the repo public at release? | Open. Proposed default: keep it private | Phase 08 |
+
+## Phase Log
+Newest entries at the bottom. Format: `### YYYY-MM-DD HH:MM TZ: Phase NN: <title> (<status>)` (timestamp from `date '+%Y-%m-%d %H:%M %Z'`, never a bare date). **The first bullet is always the Timeline:** `- **Timeline:** started <TS> (claim commit <hash>) · finished <TS> · merged <TS | not merged yet>` (add ` · blocked <TS> to <TS>` per `⛔` interval; *started* is the claim commit's time). Then bullets: built, deviations, follow-ups, tests.
+
+### 2026-12-15 06:43 CST: Phase 00: Planning & spec refinement (✅ Complete)
+- **Timeline:** started 2026-12-15 06:24 CST · finished 2026-12-15 06:43 CST
+- **Sources:** Nick's `/phased-project` brief (keyless revision of "/ioc-extractor") and the layout sketch, saved as `docs/NXI_source-sketch.png`. No earlier `ioc-extractor` code existed on disk or as a claude.ai artifact, so this is a greenfield build: the sketch defines the base app and the brief defines its enrichment. Related vault material: the daily IoC Harvest notes (their defang convention `1.2.3[.]4` matches the sketch's last-dot rule).
+- **Environment checked:** Node v26.8.1, Python 3.14.8, gh 2.103.2; Chromium, Brave and Edge installed; no Firefox.
+- **Key finding (curl CORS probe):** every endpoint sends `Access-Control-Allow-Origin: *` (including for `Origin: null`) **except CIRCL hashlookup**, which answers `https://hashlookup.circl.lu` for every origin, so browser hash lookups will almost certainly fail. Decision: try, then degrade (ADR-0002). InternetDB returns 200 for private IPs, so reserved addresses skip lookups (R6).
+- **Decisions:** A1–A7 / ADR-0001…0007 (prefix, hash CORS, buttons, repo and MIT, opsec toggle, browsers, `file://` delivery). Proposed for verification: ADR-0008 (VT MD5/SHA-1 links, Phase 07), ADR-0010 (CSP over `file://`, Phase 02). ADR-0009 drops `.dockerignore`.
+- **Refinements:** R1–R18 (defang rule, refanging, IOC grammar, reserved ranges, queue/cache/failure semantics, domain→IP chain, location honesty, indicators rule, CSP, popover behaviour, motion/audio, themes); security baseline S1–S6.
+- **Open question:** #8 (public at release), needed by Phase 08.
