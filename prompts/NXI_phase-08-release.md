@@ -1,6 +1,6 @@
 # NXI Phase 08: Release 1.0.0
 
-**Model:** Sonnet 5.5 (`/model claude-sonnet-5-5`) · **Depends on:** 03a, 07 · **Branch:** `phase-08-release` · **Gate:** review
+**Model:** Sonnet 5.5 (`/model claude-sonnet-5-5`) · **Depends on:** 03a, 06a, 07 · **Branch:** `phase-08-release` · **Gate:** review
 
 ## Read first
 `CLAUDE.md`, `prompts/NXI_shared-instructions.md`, the spec §4 (Amendments) and its owner questions, the plan's Definition of done and Owner questions (question 8 is still **open**: ask Nick before anything public), every Phase Log entry, `docs/NXI_QA.md`.
