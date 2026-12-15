@@ -16,7 +16,7 @@ const block = (sel) => {
   return vars;
 };
 const pairs = [['text', 'bg'], ['text', 'pane'], ['muted', 'pane'], ['muted', 'bg'], ['btn-text', 'btn'], ['btn-text', 'btn-pressed'],
-  ['toggle-text', 'toggle'], ['toggle-text', 'toggle-on'], ['link', 'bg'], ['focus', 'bg'], ['focus', 'pane']];
+  ['toggle-text', 'toggle'], ['toggle-text', 'toggle-on'], ['text', 'toggle-on'], ['link', 'bg'], ['focus', 'bg'], ['focus', 'pane']];
 let bad = 0;
 for (const sel of [':root[data-theme="dark"]', ':root[data-theme="light"]']) {
   const v = block(sel);

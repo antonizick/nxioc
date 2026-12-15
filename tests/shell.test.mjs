@@ -1,4 +1,4 @@
-// NXI shell.test.mjs: the Phase 02 stubs exist in load order and return the documented shapes.
+// NXI shell.test.mjs: every script attaches its namespace, loads without a DOM and returns the documented shapes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadNXI } from './helpers.mjs';
@@ -12,17 +12,23 @@ test('every stub attaches its namespace to NXI', () => {
   }
 });
 
-test('NXI.TLDS is an empty Set until Phase 03', () => {
+test('NXI.TLDS is a populated Set of lower-case TLDs (Phase 03 snapshot)', () => {
   const NXI = loadNXI(['tlds.js']);
   assert.ok(NXI.TLDS instanceof Set || Object.prototype.toString.call(NXI.TLDS) === '[object Set]');
-  assert.equal(NXI.TLDS.size, 0);
+  assert.ok(NXI.TLDS.size > 1000, `size ${NXI.TLDS.size}`);
+  for (const t of NXI.TLDS) assert.match(t, /^(?:[a-z]{2,63}|xn--[a-z0-9-]+)$/);
 });
 
-test('extract stub returns empty groups and defang is the identity', () => {
-  const NXI = loadNXI(['extract.js']);
-  const out = NXI.extract.extract('1.2.3.4');
-  assert.deepEqual(JSON.parse(JSON.stringify(out)), { ips: [], domains: [], hashes: [] });
-  assert.equal(NXI.extract.defang('example.com'), 'example.com');
+test('extract returns the documented shape', () => {
+  const NXI = loadNXI(['tlds.js', 'extract.js']);
+  const out = JSON.parse(JSON.stringify(NXI.extract.extract('8.8.8.8')));
+  assert.deepEqual(out, { ips: [{ value: '8.8.8.8', type: 'ipv4' }], domains: [], hashes: [], total: 1, truncated: false });
+});
+
+test('app.js loads without a DOM and exposes the clipboard helpers', () => {
+  const NXI = loadNXI(['tlds.js', 'extract.js', 'app.js']);
+  assert.equal(typeof NXI.app.copyText, 'function');
+  assert.equal(NXI.iocList, undefined);
 });
 
 test('scripts load independently and in any subset without touching the DOM', () => {

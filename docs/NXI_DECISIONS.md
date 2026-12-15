@@ -14,6 +14,8 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 | ADR-0008 | 2026-12-15 06:38 CST | VT `/gui/file/{hash}` for MD5 and SHA-1 as well as SHA-256 | Proposed (Phase 07 verifies) | 00 |
 | ADR-0009 | 2026-12-15 06:38 CST | Omit `.dockerignore` (no container) | Accepted | 00 |
 | ADR-0010 | 2026-12-15 06:38 CST | CSP meta tag with `connect-src https:` | Accepted 2026-12-15 07:23 CST (verified in Phase 02) | 00 |
+| ADR-0011 | 2026-12-15 12:34 CST | Long IOC lists: 500 rows per group, then "Show N more" | Accepted | 03 |
+| ADR-0012 | 2026-12-15 12:34 CST | Extraction matching rules beyond the spec grammar | Accepted | 03 |
 
 ---
 
@@ -81,3 +83,26 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 **Consequences.** Injection is still blocked by S1 and the CSP's script policy; network egress is limited to HTTPS.
 
 **Verification (Phase 02, 2026-12-15 07:23 CST).** Chromium and Brave (headless, driven over the DevTools protocol, `file://`): the stylesheet and all seven scripts loaded under the policy with zero console, log or exception entries; toggles worked and preferences (`nxi.theme`, `nxi.sound`, `nxi.live`) survived a reload in both, so `localStorage` works over `file://` and no in-memory fallback is needed. No variant of the policy was required.
+
+## ADR-0011: Long IOC lists are paged, 500 rows per group
+**Recorded.** 2026-12-15 12:34 CST (Phase 03)
+**Context.** R7: rendering a long list must not freeze the page; Phase 03 picks progressive `requestAnimationFrame` chunks or a capped list with "Show N more".
+**Options considered.** (a) Render everything in rAF chunks of about 500: the page stays responsive, but a 2 MB paste can yield 25,000+ rows, a very large DOM, slower Raw/Defanged toggles and a list nobody scrolls. (b) Render the first 500 rows of each group and add a "Show N more (M hidden)" button that appends the next 500.
+**Decision.** (b). Group headings always show the full count; Copy all always copies the full list, not only the rendered rows. "Show more" moves focus to the first new row.
+**Consequences.** The DOM stays bounded (at most about 1,500 rows until the user asks for more); Raw/Defanged updates rendered rows in place in a few ms (measured 2–3 ms with 560 rows). Phase 05 delegates clicks on `#iocs li.ioc`, so paging needs no extra wiring. Measured in Chromium and Brave: a 2 MB paste with about 27,000 IOCs produced long tasks of 109–156 ms.
+
+## ADR-0012: Extraction matching rules beyond the spec grammar
+**Recorded.** 2026-12-15 12:34 CST (Phase 03)
+**Context.** R4 defines the grammar, but real text needs a few tie-breakers the spec does not settle. Each rule below is a choice in favour of fewer false positives; none invents data.
+**Decision.**
+1. **File-extension TLDs.** `md`, `zip`, `mov`, `sh`, `py`, `rs`, `so`, `ps`, `pub`, `java`, `pm` and `cab` are real TLDs and also common file extensions, so `readme.md` would otherwise match. A name ending in one of them is extracted only with context: it was written defanged (`evil[.]zip`), it follows `://` (URL host) or it follows `@` (email domain). Popular TLDs that are also extensions but mostly seen as domains (`ai`, `app`, `pl`, `cc`, `one`) are not on the list.
+2. **Hashes** must be bounded by non-alphanumeric characters (not merely non-hex), so a 32-hex run inside a base64 blob or an identifier like `x<hex>` does not match; `_`, `.`, `:`, `=`, `-` and whitespace are boundaries. All-digit runs are ignored (a real MD5 is all digits with probability about 3 × 10⁻⁷; long numeric IDs are common).
+3. **Underscores** belong to a token, so `exa_mple.com` and `_dmarc.example.com` yield nothing instead of the fragments `mple.com` and `dmarc.example.com`.
+4. **Letters of space-separated alphabets** (Latin with diacritics, Greek, Cyrillic, combining marks) next to a token make it part of a word: `bücher.de` yields nothing, not `cher.de`. CJK, Hebrew, Arabic and emoji are boundaries, so `访问example.org获取` yields `example.org`.
+5. **IPv4 ranges** written `198.51.100.1-198.51.100.20` yield both ends.
+6. **Reserved ranges** add, beyond the R6 list: 0.0.0.0/8 "this network", 192.0.0.0/24 IETF protocol assignments, 198.18.0.0/15 benchmarking, 240.0.0.0/4 reserved, fec0::/10 site-local (deprecated) and ::ffff:0:0/96 IPv4-mapped. Lookups on these are meaningless, so Phase 04 skips them like the others.
+7. **IPv6 de-duplication** compares the expanded address, so `2001:db8::1` and `2001:DB8:0:0:0:0:0:1` are one IOC; the first spelling (lower-cased) is shown.
+8. **Input cap.** Text beyond 5 MiB (5,242,880 characters) is not scanned; the list shows a notice. The cut falls on whitespace near the cap, so no token is split.
+9. **Refanging** also understands `{dot}` and `[://]`, beyond the R3 list.
+**Consequences.** A few true positives need context (a bare `evil.zip` in prose is missed; written defanged or as a URL it is found). The rules are pinned by `tests/extract.test.mjs`; changing one is a new ADR.
+
