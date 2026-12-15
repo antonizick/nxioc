@@ -15,7 +15,8 @@
     'dns-a': 'Google DNS', 'dns-mx': 'Google DNS', 'dns-ns': 'Google DNS', 'rdap-domain': 'RDAP', hashlookup: 'CIRCL hashlookup',
   };
   const CIRCL_URL = 'https://www.circl.lu/services/hashlookup/';
-  const KEEP_OPEN = '.actions, .toggles'; // pointerdown here does not dismiss the card (ADR-0017)
+  // pointerdown here does not dismiss the card (ADR-0017; row checkboxes and the preamble pane added by ADR-0019)
+  const KEEP_OPEN = '.actions, .toggles, .ioc-select, .preamble-pane';
 
   // ================================================================ pure helpers (tested in node:vm)
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }

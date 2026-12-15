@@ -16,6 +16,8 @@
   --glow: rgba(59, 108, 246, 0);
   --fx-accent: #3b6cf6;      /* canvas background: the exact reference colours */
   --fx-muted: #6b7690;
+  --selected: #dfe7ff;       /* selected IOC row (ADR-0019): means "selected", never a verdict; no red */
+  --selected-border: #3563e9;
   --ind-gray: #5d6882;       /* indicators strip (R12): AA as text on --panel */
   --ind-amber: #a15c00;
   --ind-red: #c62828;
@@ -40,6 +42,8 @@
   --glow: rgba(122, 155, 255, 0.45);
   --fx-accent: #7a9bff;
   --fx-muted: #8a94ad;
+  --selected: #28314f;
+  --selected-border: #7a9bff;
   --ind-gray: #959fb8;
   --ind-amber: #f0b429;
   --ind-red: #ff7a7a;
@@ -125,7 +129,38 @@ body {
 }
 .memo:focus { outline: 2px solid var(--accent); outline-offset: 0; }
 .iocs { flex: 1; min-height: 0; overflow: auto; font-size: 0.9rem; overflow-wrap: anywhere; }
-.ioc-pane { max-height: calc(100vh - 6rem); }
+.ioc-pane { flex: 1; max-height: calc(100vh - 6rem - var(--preamble-h)); }
+
+/* ===== Preamble pane (ADR-0019): two lines above Extracted IOCs, same column so always the same width ===== */
+.layout { --preamble-h: 4.4rem; }  /* pane height + column gap, taken off .ioc-pane so the page does not scroll */
+.ioc-column { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.preamble-pane {
+  display: flex; flex-direction: column; gap: 2px; width: 100%; min-width: 0; text-align: left;
+  padding: 8px 14px; background: var(--panel); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius); font: inherit; cursor: pointer;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.preamble-pane:hover { border-color: var(--accent); box-shadow: 0 4px 14px var(--shadow); }
+.preamble-text {
+  display: block; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-weight: 600; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.preamble-text.is-empty { font-family: inherit; font-weight: 400; font-style: italic; color: var(--muted); }
+.preamble-state { display: block; font-size: 0.8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.preamble-pane:not([data-count="0"]) .preamble-state { color: var(--accent); }
+.preamble-tip {
+  position: fixed; left: 8px; top: 8px; z-index: 60;
+  max-width: min(30rem, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: hidden;
+  background: var(--panel); color: var(--text); border: 1px solid var(--accent); border-radius: 8px;
+  box-shadow: 0 10px 30px var(--shadow); padding: 8px 10px; font-size: 0.82rem;
+  pointer-events: none; animation: nxi-in 0.12s ease-out;
+}
+.tip-text {
+  margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.tip-note { margin: 4px 0 0; color: var(--muted); font-style: italic; }
+.tip-text[hidden] + .tip-note { margin-top: 0; }
 .empty { margin: 0; color: var(--muted); }
 
 /* ===== The three buttons (Raw / Defanged / Copy all, A3) ===== */
@@ -154,12 +189,15 @@ body {
   transition: background-color 0.12s;
 }
 .ioc:hover, .ioc:focus-visible { background: var(--accent-soft); }
+/* Selected (ADR-0019): the tick, an accent bar and a fill, so colour is not the only cue. */
+.ioc.is-selected { background: var(--selected); box-shadow: inset 3px 0 0 var(--selected-border); }
+.ioc-select { margin: 0; width: 0.95rem; height: 0.95rem; accent-color: var(--selected-border); cursor: pointer; flex: none; }
 .ioc-value { min-width: 0; overflow-wrap: anywhere; }
 .chip {
   display: inline-block; font-size: 0.72rem; padding: 1px 7px; border-radius: 999px;
   background: var(--accent-soft); color: var(--muted);
 }
-.ioc:hover .chip, .ioc:focus-visible .chip { background: var(--panel); }
+.ioc:hover .chip, .ioc:focus-visible .chip, .ioc.is-selected .chip { background: var(--panel); }
 .marker { font-size: 0.72rem; color: var(--muted); font-style: italic; }
 .show-more { margin-top: 6px; font-size: 0.8rem; }
 .offscreen { position: fixed; top: 0; left: -10000px; width: 1px; height: 1px; opacity: 0; }

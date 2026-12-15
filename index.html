@@ -34,13 +34,17 @@
       <textarea id="memo" class="memo" spellcheck="false" autocomplete="off" placeholder="Paste alerts, emails, logs or reports here. Defanged values such as 1[.]2[.]3[.]4 are understood."></textarea>
     </section>
 
-    <section class="pane ioc-pane">
-      <h2 class="pane-label" id="iocs-heading">Extracted IOCs</h2>
-      <p id="status" class="status" role="status" aria-live="polite"></p>
-      <div id="iocs" class="iocs" role="region" aria-labelledby="iocs-heading" data-count="0">
-        <p class="empty" id="iocs-empty">No IOCs yet. Paste text on the left and the IP addresses, domains and hashes found in it appear here.</p>
-      </div>
-    </section>
+    <div class="ioc-column">
+      <!-- Preamble pane (ADR-0019): text built by app.js from PREAMBLE; click copies the block message. -->
+      <button type="button" id="preamble" class="preamble-pane" aria-describedby="preamble-tip"></button>
+      <section class="pane ioc-pane">
+        <h2 class="pane-label" id="iocs-heading">Extracted IOCs</h2>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+        <div id="iocs" class="iocs" role="region" aria-labelledby="iocs-heading" data-count="0">
+          <p class="empty" id="iocs-empty">No IOCs yet. Paste text on the left and the IP addresses, domains and hashes found in it appear here.</p>
+        </div>
+      </section>
+    </div>
 
     <div class="actions" role="group" aria-label="IOC display">
       <button type="button" class="btn-action" id="btn-raw" aria-pressed="true">Raw</button>
@@ -50,5 +54,6 @@
   </main>
 
   <div id="card-root" hidden></div>
+  <div id="preamble-tip" class="preamble-tip" role="tooltip" hidden></div>
 </body>
 </html>
