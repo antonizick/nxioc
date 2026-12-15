@@ -13,7 +13,7 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 | ADR-0007 | 2026-12-15 06:38 CST | `file://` delivery with classic scripts, no ES modules, no build | Accepted | 00 |
 | ADR-0008 | 2026-12-15 06:38 CST | VT `/gui/file/{hash}` for MD5 and SHA-1 as well as SHA-256 | Proposed (Phase 07 verifies) | 00 |
 | ADR-0009 | 2026-12-15 06:38 CST | Omit `.dockerignore` (no container) | Accepted | 00 |
-| ADR-0010 | 2026-12-15 06:38 CST | CSP meta tag with `connect-src https:` | Proposed (Phase 02 verifies over `file://`) | 00 |
+| ADR-0010 | 2026-12-15 06:38 CST | CSP meta tag with `connect-src https:` | Accepted 2026-12-15 07:25 CST (verified in Phase 02) | 00 |
 
 ---
 
@@ -77,5 +77,7 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 ## ADR-0010: Content Security Policy with `connect-src https:`
 **Recorded.** 2026-12-15 06:38 CST (Phase 00)
 **Context.** rdap.org redirects to many registry RDAP servers (any gTLD/ccTLD registry for domains), so a host allowlist for `connect-src` would break domain RDAP.
-**Decision (Proposed).** Meta CSP per spec R18. Phase 02 verifies that `script-src 'self'` and `style-src 'self'` load the files over `file://` in Chromium and Brave, and records the result here (Accepted, or superseded with the variant that works).
+**Decision (Accepted 2026-12-15 07:25 CST).** Meta CSP per spec R18. Phase 02 verifies that `script-src 'self'` and `style-src 'self'` load the files over `file://` in Chromium and Brave, and records the result here (Accepted, or superseded with the variant that works).
 **Consequences.** Injection is still blocked by S1 and the CSP's script policy; network egress is limited to HTTPS.
+
+**Verification (Phase 02, 2026-12-15 07:25 CST).** Chromium and Brave (headless, driven over the DevTools protocol, `file://`): the stylesheet and all seven scripts loaded under the policy with zero console, log or exception entries; toggles worked and preferences (`nxi.theme`, `nxi.sound`, `nxi.live`) survived a reload in both, so `localStorage` works over `file://` and no in-memory fallback is needed. No variant of the policy was required.

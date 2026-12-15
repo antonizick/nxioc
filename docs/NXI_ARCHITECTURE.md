@@ -3,7 +3,11 @@
 *Skeleton from Phase 01; later phases fill the marked sections.*
 
 ## Overview
-A single page (`index.html`) with a memo pane, an extracted-IOC pane and the Raw / Defanged / Copy all buttons. Clicking an IOC opens a popover card enriched from keyless, CORS-enabled sources. Classic scripts sharing `globalThis.NXI`; no build, no dependencies (ADR-0007). *To be filled by Phase 02.*
+A single page (`index.html`) with a memo pane, an extracted-IOC pane and the Raw / Defanged / Copy all buttons. Clicking an IOC opens a popover card enriched from keyless, CORS-enabled sources. Classic scripts sharing `globalThis.NXI`; no build, no dependencies (ADR-0007).
+
+**Load order** (`index.html`, all `defer`): `tlds → extract → links → lookup → card → audio → app`. Each file is an IIFE that attaches its namespace to `globalThis.NXI` (`NXI.TLDS`, `NXI.extract`, `NXI.links`, `NXI.lookup`, `NXI.card`, `NXI.audio`); only `app.js` touches the DOM at load. As of Phase 02 every file but `app.js` is a stub that later phases fill in.
+
+**Shell (Phase 02).** `app.js` applies the theme (`nxi.theme`, else `prefers-color-scheme`), binds the Live lookups (default on, `nxi.live`) and Sounds (default off, `nxi.sound`) toggles, the Raw/Defanged two-state toggle (`aria-pressed`, exposed as `NXI.display.mode`; Copy all is wired in Phase 03) and a 150 ms debounced memo listener that calls `NXI.extract.extract` and writes the count to `#iocs[data-count]`. Preferences read as `NXI.prefs.live.on` / `NXI.prefs.sound.on`. Storage failures fall back to in-memory state. Themes swap CSS custom properties on `<html data-theme>`; layout is a three-column grid collapsing to one column under 900 px.
 
 ## File layout
 ```
@@ -37,7 +41,10 @@ nxioc/
 extract (paste → refang → match → classify → dedupe → group) → list (Raw/Defanged) → click → lookup queue (sequential, session cache, timeouts, silent failure) → card (progressive sections, launch buttons). *To be filled by Phases 03, 04 and 05.*
 
 ## Security model
-See `docs/NXI_SPECIFICATION.md` §4.3 (S1–S6). Enforced by `scripts/check.mjs` (Phase 02) and gitleaks in CI. *Threat model: Phase 07.*
+See `docs/NXI_SPECIFICATION.md` §4.3 (S1–S6). Enforced by `scripts/check.mjs` and gitleaks in CI. *Threat model: Phase 07.*
 
 ## Testing
-`node --test tests/` (`node:test` + `node:vm`, no dependencies) and `node scripts/check.mjs`. *To be filled by Phase 02.*
+`node --test tests/` (`node:test` + `node:vm`, no dependencies) and `node scripts/check.mjs`; CI runs both plus `node scripts/contrast.mjs`.
+- `tests/helpers.mjs` `loadNXI(files)` loads the named `src/` files into one fresh `vm` context and returns its `NXI`.
+- `scripts/check.mjs` gates: forbidden APIs (`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval(`, `new Function`, import/export, `XMLHttpRequest`, `WebSocket`, `sendBeacon`, `console.*`), `fetch(` only in `lookup.js`, exact CSP meta tag and no inline script/style/handlers/external URLs in `index.html`, `target="_blank"` with `rel="noopener noreferrer"`, `localStorage` keys limited to `nxi.theme|sound|live`, every script compiles and no package dependencies, script order. Prints the `src/*.js` line total.
+- `scripts/contrast.mjs` computes WCAG contrast for each theme pair (text 4.5:1, focus ring 3:1); all pass (lowest: dark toggle-on 6.65:1, light button 6.16:1).
