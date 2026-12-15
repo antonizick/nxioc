@@ -52,8 +52,8 @@ Analysts re-checked 8.8.8.8, EXAMPLE.COM, Evil.Example.Net and
 d41d8cd98f00b204e9800998ecf8427e. The same IPv6 resolver also appears written out in
 full as 2001:4860:4860:0:0:0:0:8888.
 
-Placeholder for Phase 04: add one Tor exit relay address here once its InternetDB
-fixture confirms the "tor" tag; until then no such address is included.
+Anonymiser check: the login came from 171.25.193[.]25, a public Tor exit relay run by
+DFRI (InternetDB tags it "tor"; fixture tests/fixtures/internetdb-tor.json, Phase 04).
 
 Next steps
 ----------

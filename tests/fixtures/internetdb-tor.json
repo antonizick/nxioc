@@ -1,0 +1,1 @@
+{"cpes":["cpe:/a:f5:nginx"],"hostnames":["tor-exit-read-me.dfri.se","mesh3.dfri.se"],"ip":"171.25.193.25","ports":[443,444,9101],"tags":["pqc","tor","self-signed"],"vulns":[]}

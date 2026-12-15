@@ -4,16 +4,18 @@ NXI bundles **no third-party code, fonts, images or scripts**. It has no depende
 
 It does call the external services below from the user's browser, only on click and only with the clicked indicator (or its resolved IP). Each service is governed by its own terms. The links are the public pages to check; Phase 06 verifies them and records the result here. Their terms are not reproduced here.
 
-| Service | Used for | Terms / policy page (to be verified in Phase 06) |
-|---|---|---|
-| RDAP bootstrap (rdap.org) | IP and domain registration data | https://about.rdap.org/ |
-| RIPEstat | ASN, prefix, RIR allocation | https://stat.ripe.net/docs/ (data and terms pages) |
-| Shodan InternetDB | Open ports, tags, CVE ids | https://internetdb.shodan.io/ |
-| Google Public DNS (DNS over HTTPS) | A, MX and NS records | https://developers.google.com/speed/public-dns/docs/doh |
-| ipinfo.io | Optional city/region (unauthenticated, may be rate limited) | https://ipinfo.io/terms-of-service |
-| CIRCL hashlookup | Known-file lookups (browser CORS may block this) | https://www.circl.lu/services/hashlookup/ |
-| VirusTotal | Launch link only (opens in a new tab) | https://www.virustotal.com/gui/home/upload (terms linked from its footer) |
-| IPinfo | Launch link only (opens in a new tab) | https://ipinfo.io/ |
+| Service | Endpoint called (only on click) | Used for | Terms / policy page |
+|---|---|---|---|
+| RDAP bootstrap (rdap.org), then the registry it redirects to (ARIN, RIPE NCC, APNIC, Verisign, Nominet, …) | `https://rdap.org/ip/{ip}`, `https://rdap.org/domain/{domain}` | IP and domain registration data | https://about.rdap.org/ |
+| RIPEstat (RIPE NCC) | `https://stat.ripe.net/data/prefix-overview/data.json?resource={ip}`, `…/rir/data.json?resource={ip}&lod=2` | ASN, prefix, RIR allocation, country | https://www.ripe.net/about-us/legal/ripestat-service-terms-and-conditions/ (docs: https://stat.ripe.net/docs/) |
+| Shodan InternetDB | `https://internetdb.shodan.io/{ip}` | Open ports, hostnames, CPEs, tags, CVE count | https://internetdb.shodan.io/docs (API docs; Shodan's general terms to be confirmed in Phase 06) |
+| Google Public DNS (DNS over HTTPS) | `https://dns.google/resolve?name={domain}&type={A,MX,NS}` | A, MX and NS records | https://developers.google.com/speed/public-dns/terms |
+| ipinfo.io | `https://ipinfo.io/{ip}/json` | City/region, ASN (unauthenticated, may be rate limited) | https://ipinfo.io/terms-of-service |
+| CIRCL hashlookup | `https://hashlookup.circl.lu/lookup/{md5,sha1,sha256}/{hash}` | Known-file lookups (browser CORS will likely block this, ADR-0002) | https://www.circl.lu/services/hashlookup/ — data under **CC BY**; the required acknowledgement is a reference to that page |
+| VirusTotal | none (launch link only, opens in a new tab) | | https://www.virustotal.com/gui/home/upload (terms linked from its footer) |
+| IPinfo | none (launch link only, opens in a new tab) | | https://ipinfo.io/ |
+
+Links above were checked to answer HTTP 200 on 2026-12-15 14:03 CST (Phase 04), except Shodan's general terms page, which was not found at `https://www.shodan.io/legal` (404); Phase 06 confirms the right page. The CIRCL CC BY note was read from its service page the same day.
 
 ## Look and feel
 The visual design and the background animation (`src/styles.css`, `src/fx.js`) are adapted from Nick Antonizick's own Nx-Bookmarks page (ADR-0013). No third-party code, fonts or images are involved.
