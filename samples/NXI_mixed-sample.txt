@@ -1,4 +1,4 @@
-NXI mixed sample: fictional incident write-up for QA of the IOC Extractor.
+NXI mixed sample: fictional incident write-up for QA of NXIOC Extractor.
 Every value below is a documentation range, a reserved example domain or well-known public
 infrastructure (spec S6). Nothing here comes from a real incident.
 

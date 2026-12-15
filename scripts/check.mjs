@@ -112,7 +112,7 @@ report('fetch( only in src/lookup.js', scan([['fetch(', /\bfetch\s*\(/]], source
 }
 
 {
-  const order = ['tlds', 'extract', 'links', 'lookup', 'card', 'audio', 'app'].map((n) => `src/${n}.js`);
+  const order = ['tlds', 'extract', 'links', 'lookup', 'card', 'audio', 'app', 'fx'].map((n) => `src/${n}.js`);
   const found = [...html.matchAll(/<script\s+src="([^"]+)"\s+defer>/g)].map((m) => m[1]);
   const problems = [];
   if (found.join() !== order.join()) problems.push(`script order is ${found.join(', ')}; expected ${order.join(', ')}`);

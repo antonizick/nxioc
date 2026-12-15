@@ -1,8 +1,8 @@
 ---
-description: Inject a new phase into the IOC Extractor plan from a change request (e.g. /phase-add after 15a <request>, /phase-add path/to/request.md)
+description: Inject a new phase into the NXIOC Extractor plan from a change request (e.g. /phase-add after 15a <request>, /phase-add path/to/request.md)
 argument-hint: "[after NN] [change-request file | pasted request]  (no argument: it interviews you)"
 ---
-You are **planning** (not building) a new phase for IOC Extractor. Argument: `$ARGUMENTS`.
+You are **planning** (not building) a new phase for NXIOC Extractor. Argument: `$ARGUMENTS`.
 The output is a phase that Nick can run later with `/phase <ID>`: a row in the plan, a self-contained prompt,
 a planning Phase Log entry, ADRs for any decisions made now, the vault note, and one planning commit on `main`.
 **Write no product code, and do not claim the phase.** Its status stays `⬜ Not started`.

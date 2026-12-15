@@ -1,4 +1,4 @@
-# NXI: IOC Extractor Specification
+# NXI: NXIOC Extractor Specification
 
 > **Amendments override earlier sections.** §1–§3 are the owner's source brief, reformatted only. §4 is the Phase 00 refinement and wins wherever the two disagree.
 
@@ -91,7 +91,7 @@ These amendments supersede conflicting text in the earlier sections. Each amendm
 - **R14 Script layout.** Classic scripts sharing one namespace, `globalThis.NXI = { extract, lookup, card, ... }`. Pure logic (`extract.js`, the normalisers and risk rule in `lookup.js`, the link builders) has no DOM access, so `node:test` can load it in a `vm` context. No dependencies, no build step, no `package.json` dependencies (a `package.json` is allowed only for `"scripts"` convenience, with zero dependencies).
 - **R15 Popover behaviour.** Opens on left-click (and Enter/Space on a focused IOC), anchored about 12 px right of and below the pointer (keyboard: next to the item), clamped inside the viewport with an 8 px margin, flipping side when needed. It dismisses on a click outside, Esc or page/pane scroll. Focus moves into the card and returns to the IOC on close; the card has `role="dialog"` and a label. One card at a time.
 - **R16 Motion and audio.** Subtle 120–180 ms fade and scale on the card and the pane updates; `prefers-reduced-motion: reduce` removes the transforms and transitions. Hover blips use a short Web Audio sine (about 40 ms, low gain), are **off by default**, have a header toggle remembered in `localStorage`, and create the `AudioContext` only after a user gesture.
-- **R17 Themes.** Dark (default, matching the sketch: charcoal background, green panes, orange buttons) and light. The initial theme follows `prefers-color-scheme` unless the user picked one, which is remembered in `localStorage`. Brand colours: VirusTotal blue and IPinfo blue/teal, with exact hex values verified by Phase 05 from each brand's public site or press kit, never guessed. Text on them must meet WCAG AA contrast.
+- **R17 Themes.** *(Palette superseded by §4.6 B2, Phase 03a.)* Dark (default, matching the sketch: charcoal background, green panes, orange buttons) and light. The initial theme follows `prefers-color-scheme` unless the user picked one, which is remembered in `localStorage`. Brand colours: VirusTotal blue and IPinfo blue/teal, with exact hex values verified by Phase 05 from each brand's public site or press kit, never guessed. Text on them must meet WCAG AA contrast.
 - **R18 Content Security Policy (meta tag).** `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https:; base-uri 'none'; form-action 'none'`. `connect-src` has to be `https:` because rdap.org redirects to many registry RDAP servers. Phase 02 verifies that `'self'` scripts load over `file://` in Chromium and Brave; if they do not, it records the working variant in an ADR.
 
 ### 4.3 Security and privacy baseline (applies to every phase)
@@ -101,6 +101,14 @@ These amendments supersede conflicting text in the earlier sections. Each amendm
 - **S4 No secrets, no keys, no telemetry.** No API keys anywhere, no analytics, no third-party scripts, fonts or CDNs. `localStorage` holds only the theme, audio and live-lookups preferences, never IOCs or text.
 - **S5 Link-outs.** Every external link uses `target="_blank" rel="noopener noreferrer"` with a URL built from a fixed template and the raw validated value.
 - **S6 Repo hygiene.** No real customer or incident data in tests or samples: use documentation ranges (RFC 5737/3849), reserved domains (`example.com`) and well-known public infrastructure (e.g. `8.8.8.8`, `1.1.1.1`) for fixtures. gitleaks runs in CI.
+
+### 4.6 Amendment v2 (2026-12-15 13:36 CST, Phase 03a): NXIOC branding and the Nx theme
+Overrides R17's palette and A3's "orange"; everything else in R16–R18 and A3 stands. ADR-0013.
+- **B1 Name.** The product is **NXIOC Extractor** (page title, header, README, NOTICE and living docs). The document prefix stays `NXI`.
+- **B2 Look.** The theme mirrors Nick's Nx-Bookmarks page: light `--bg #f4f6fa`, `--panel #fff`, accent `#3b6cf6`; dark `--bg #12151d`, `--panel #1a1f2b`, accent `#7a9bff`; sticky glass header with `backdrop-filter` blur and a glowing accent line; accent title (glowing in dark); 10 px panels; bordered 8 px buttons with an accent hover border; IOC rows and count pills like its menu nodes. Text colours are nudged where needed for WCAG AA (light muted `#5d6882`, light accent `#3563e9`, dark muted `#959fb8`); the animation keeps the exact reference colours (`--fx-accent`, `--fx-muted`).
+- **B3 Buttons (A3).** Raw / Defanged / Copy all keep their behaviour; the pressed display mode is a solid accent button, the others are panel buttons, Copy all is accent-soft; all lift 2 px on hover (120 ms).
+- **B4 Background motion (R16).** `src/fx.js` draws the reference's canvas: 60 px grid, 40–120 drifting particles linked under 120 px, pointer push, links and halo within 150 px, a slow scan line. Decorative (`aria-hidden`), no input handling, off and hidden under `prefers-reduced-motion: reduce`, paused while the tab is hidden, colours follow the theme.
+- **B5 Sounds.** Still off by default (R16). Phase 05 uses the reference's voices: hover 1500→2100 Hz sine 50 ms; click 700→380 Hz triangle 110 ms with 2600→1800 Hz sine 30 ms.
 
 ### 4.4 Repository and publication requirement (mandatory)
 The project lives in a single Git repository, private on GitHub (A4), ready to publish. It must contain and keep accurate: README, LICENSE (MIT), NOTICE, THIRD_PARTY_NOTICES, SECURITY, CONTRIBUTING, CODE_OF_CONDUCT, CHANGELOG, .gitignore, .editorconfig, .github/ (CI, templates, Dependabot for GitHub Actions only), and docs/. There is no container, so `.dockerignore` is omitted (ADR-0009). Private data never gets committed; `.gitignore` and gitleaks enforce this.

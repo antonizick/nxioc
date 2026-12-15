@@ -92,6 +92,8 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 **Decision.** (b). Group headings always show the full count; Copy all always copies the full list, not only the rendered rows. "Show more" moves focus to the first new row.
 **Consequences.** The DOM stays bounded (at most about 1,500 rows until the user asks for more); Raw/Defanged updates rendered rows in place in a few ms (measured 2–3 ms with 560 rows). Phase 05 delegates clicks on `#iocs li.ioc`, so paging needs no extra wiring. Measured in Chromium and Brave: a 2 MB paste with about 27,000 IOCs produced long tasks of 109–156 ms.
 
+**Correction (2026-12-15 13:36 CST, Phase 03a).** Those numbers under-measured: headless Chromium skipped rendering because nothing animated, so the browser's own layout of 2 MB of text in the memo `textarea` was not counted. With frames forced (Phase 03a's canvas, or an empty `requestAnimationFrame` loop on Phase 03's code) the paste produces one 380–770 ms task plus the 130–155 ms extraction. The list paging decision stands; the textarea cost is a Phase 07 follow-up.
+
 ## ADR-0012: Extraction matching rules beyond the spec grammar
 **Recorded.** 2026-12-15 12:34 CST (Phase 03)
 **Context.** R4 defines the grammar, but real text needs a few tie-breakers the spec does not settle. Each rule below is a choice in favour of fewer false positives; none invents data.

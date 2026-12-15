@@ -1,4 +1,4 @@
-// NXI contrast.mjs: numeric WCAG contrast check for the theme colour pairs in src/styles.css.
+// NXI contrast.mjs: numeric WCAG contrast check for the theme colour pairs in src/styles.css (Nx theme, ADR-0013).
 // Reads the [data-theme] custom properties and prints ratio per pair; exit 1 if any is below AA.
 import { readFileSync } from 'node:fs';
 
@@ -15,15 +15,19 @@ const block = (sel) => {
   for (const [, k, v] of m[1].matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})/g)) vars[k] = v;
   return vars;
 };
-const pairs = [['text', 'bg'], ['text', 'pane'], ['muted', 'pane'], ['muted', 'bg'], ['btn-text', 'btn'], ['btn-text', 'btn-pressed'],
-  ['toggle-text', 'toggle'], ['toggle-text', 'toggle-on'], ['text', 'toggle-on'], ['link', 'bg'], ['focus', 'bg'], ['focus', 'pane']];
+// [foreground, background, minimum]. Text 4.5:1; focus ring and non-text accents 3:1 (WCAG 1.4.11).
+const pairs = [
+  ['text', 'bg', 4.5], ['text', 'panel', 4.5], ['text', 'accent-soft', 4.5],
+  ['muted', 'bg', 4.5], ['muted', 'panel', 4.5], ['muted', 'accent-soft', 4.5],
+  ['accent', 'bg', 4.5], ['accent', 'panel', 4.5], ['on-accent', 'accent', 4.5],
+  ['accent', 'accent-soft', 3],
+];
 let bad = 0;
 for (const sel of [':root[data-theme="dark"]', ':root[data-theme="light"]']) {
   const v = block(sel);
-  for (const [f, b] of pairs) {
-    if (!v[f] || !v[b]) continue;
+  for (const [f, b, min] of pairs) {
+    if (!v[f] || !v[b]) { bad++; console.log(`FAIL ${sel} missing --${f} or --${b}`); continue; }
     const r = ratio(v[f], v[b]);
-    const min = f === 'focus' ? 3 : 4.5;
     if (r < min) bad++;
     console.log(`${r < min ? 'FAIL' : 'ok  '} ${sel.match(/"(\w+)"/)[1]} ${f} ${v[f]} on ${b} ${v[b]} = ${r.toFixed(2)}:1 (min ${min})`);
   }

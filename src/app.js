@@ -25,19 +25,27 @@
     return light ? 'light' : 'dark';
   }
 
+  // The theme button is the reference's half-disc icon; its name carries the state.
   function applyTheme(theme, button) {
     document.documentElement.setAttribute('data-theme', theme);
-    button.textContent = 'Theme: ' + theme;
+    const label = 'Theme: ' + theme + ' (switch to ' + (theme === 'dark' ? 'light' : 'dark') + ')';
+    button.setAttribute('aria-label', label);
+    button.title = label;
     button.setAttribute('aria-pressed', String(theme === 'light'));
   }
 
-  function bindBooleanPref(button, key, defaultValue) {
+  // icons: optional [on, off] glyphs for an icon button (the Sounds button shows ♪ / ✕ like Nx-Bookmarks).
+  function bindBooleanPref(button, key, defaultValue, icons) {
     const saved = readPref(key);
     const state = { on: saved === null ? defaultValue : saved === 'true' };
-    button.setAttribute('aria-pressed', String(state.on));
+    function show() {
+      button.setAttribute('aria-pressed', String(state.on));
+      if (icons) button.textContent = state.on ? icons[0] : icons[1];
+    }
+    show();
     button.addEventListener('click', function () {
       state.on = !state.on;
-      button.setAttribute('aria-pressed', String(state.on));
+      show();
       writePref(key, String(state.on));
     });
     return state;
@@ -253,7 +261,7 @@
     bindTheme(byId('toggle-theme'));
     NXI.prefs = {
       live: bindBooleanPref(byId('toggle-live'), KEYS.live, true),
-      sound: bindBooleanPref(byId('toggle-sound'), KEYS.sound, false),
+      sound: bindBooleanPref(byId('toggle-sound'), KEYS.sound, false, ['\u266a', '\u2715']),
     };
     NXI.display = bindDisplayMode(byId('btn-raw'), byId('btn-defanged'));
     const say = makeStatus(byId('status'));

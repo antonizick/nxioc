@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadNXI } from './helpers.mjs';
 
-const ALL = ['tlds.js', 'extract.js', 'links.js', 'lookup.js', 'card.js', 'audio.js'];
+const ALL = ['tlds.js', 'extract.js', 'links.js', 'lookup.js', 'card.js', 'audio.js', 'fx.js'];
 
 test('every stub attaches its namespace to NXI', () => {
   const NXI = loadNXI(ALL);
@@ -37,4 +37,11 @@ test('scripts load independently and in any subset without touching the DOM', ()
 
 test('loading twice in separate contexts does not share state', () => {
   assert.notEqual(loadNXI(['extract.js']), loadNXI(['extract.js']));
+});
+
+test('fx.js loads without a DOM and starts nothing', () => {
+  const NXI = loadNXI(['fx.js']);
+  assert.equal(typeof NXI.fx.config, 'object');
+  assert.equal(NXI.fx.controller, null);
+  assert.equal(NXI.fx.config.maxLinkDist, 120);
 });
