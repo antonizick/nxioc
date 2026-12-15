@@ -1,6 +1,6 @@
 # NXI Phase 05: Popover card UI
 
-**Model:** Opus 5.5 (`/model claude-opus-5-5`) · **Depends on:** 03, 04 · **Branch:** `phase-05-popover-card` · **Gate:** review
+**Model:** Opus 5.5 (`/model claude-opus-5-5`) · **Depends on:** 03, 03a, 04 · **Branch:** `phase-05-popover-card` · **Gate:** review
 
 ## Read first
 `CLAUDE.md`, `prompts/NXI_shared-instructions.md`, and the spec sections §2.2, §3, §4.1 (A2, A3, A5), §4.2 (R2, R6, R9, R11, R12, R13, R15, R16, R17), §4.3 (S1, S2, S5). ADR-0002, ADR-0005, ADR-0008, the Phase 03 long-list ADR and the Phase 04 indicators ADR. Phase Log entries for Phases 03 and 04 (data model, `NXI.lookup` API, any deviations).
