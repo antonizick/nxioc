@@ -1,0 +1,12 @@
+# NXI gitleaks config: the default rules plus one narrow allowlist entry (Phase 04).
+# tests/fixtures/hashlookup-*.json are unmodified CIRCL hashlookup responses; their "parents" records carry the
+# public Snap Store signing-key ID below ("snap-signkey"), which the generic-api-key rule mistakes for a secret.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public Snap Store signing-key ID inside captured CIRCL hashlookup fixtures"
+condition = "AND"   # both the value and the path must match
+regexTarget = "match"
+regexes = ['''BWDEoaqyr25nF5SNCvEv2v7QnM9QsfCc0PBMYD_i2NGSQ32EF2d4D0hqUel3m8ul''']
+paths = ['''^tests/fixtures/hashlookup-[a-z0-9-]+\.json$''']

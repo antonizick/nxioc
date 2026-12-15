@@ -110,6 +110,13 @@ Overrides R17's palette and A3's "orange"; everything else in R16–R18 and A3 s
 - **B4 Background motion (R16).** `src/fx.js` draws the reference's canvas: 60 px grid, 40–120 drifting particles linked under 120 px, pointer push, links and halo within 150 px, a slow scan line. Decorative (`aria-hidden`), no input handling, off and hidden under `prefers-reduced-motion: reduce`, paused while the tab is hidden, colours follow the theme.
 - **B5 Sounds.** Still off by default (R16). Phase 05 uses the reference's voices: hover 1500→2100 Hz sine 50 ms; click 700→380 Hz triangle 110 ms with 2600→1800 Hz sine 30 ms.
 
+### 4.7 Amendment v3 (2026-12-15 14:02 CST, Phase 04): lookup engine
+Overrides the RIPEstat RIR URL in §2.1 and extends R8/R9. ADR-0014, ADR-0015.
+- **C1 RIPEstat RIR URL.** `https://stat.ripe.net/data/rir/data.json?resource={ip}&lod=2` (`lod=1` returns only the RIR name; `lod=2` adds allocation status and country).
+- **C2 Source states.** `pending`, `ok`, `empty` (valid "no data"), `unavailable`, `hidden`. Values that disagree between sources are kept side by side with their source (`from`/`alt`), never merged.
+- **C3 Indicators tag list (R12 final).** Red: `tor`, `vpn`, `proxy`, `malware`, `c2`, `compromised`, `doublepulsar`, or any CVE. Ignored: `pqc` (post-quantum TLS, present on most HTTPS hosts). Amber: any other tag, or 5+ open ports.
+- **C4 Observed limits.** InternetDB rate-limits a burst of about 40 quick lookups from one address with HTTP 429 (`retry-after` about an hour); the card then shows Exposure as unavailable. rdap.org sometimes takes over 8 s to reach a registry (seen once for RIPE), so the RDAP row can time out and be skipped.
+
 ### 4.4 Repository and publication requirement (mandatory)
 The project lives in a single Git repository, private on GitHub (A4), ready to publish. It must contain and keep accurate: README, LICENSE (MIT), NOTICE, THIRD_PARTY_NOTICES, SECURITY, CONTRIBUTING, CODE_OF_CONDUCT, CHANGELOG, .gitignore, .editorconfig, .github/ (CI, templates, Dependabot for GitHub Actions only), and docs/. There is no container, so `.dockerignore` is omitted (ADR-0009). Private data never gets committed; `.gitignore` and gitleaks enforce this.
 

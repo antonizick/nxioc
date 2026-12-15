@@ -242,6 +242,7 @@ test('golden: samples/NXI_mixed-sample.txt', () => {
     { value: '169.254.10.20', type: 'ipv4', reserved: 'link-local' },
     { value: 'fe80::1', type: 'ipv6', reserved: 'link-local' },
     { value: '2001:db8::1', type: 'ipv6', reserved: 'documentation' },
+    { value: '171.25.193.25', type: 'ipv4' },
   ]);
   assert.deepEqual(r.domains.map((d) => d.value), [
     'dns.google', 'example.com', 'login.example.org', 'mail.example.net', 'evil.example.net', 'cdn.evil.example.net',
@@ -249,7 +250,7 @@ test('golden: samples/NXI_mixed-sample.txt', () => {
   assert.deepEqual(r.hashes, [
     { value: MD5, type: 'md5' }, { value: SHA1, type: 'sha1' }, { value: SHA256, type: 'sha256' },
   ]);
-  assert.equal(r.total, 24);
+  assert.equal(r.total, 25);
   assert.equal(X.format(X.extract(text), 'defanged').split('\n')[5], '198.51.100[.]7');
 });
 

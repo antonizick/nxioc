@@ -5,7 +5,7 @@
 ## Overview
 A single page (`index.html`) with a memo pane, an extracted-IOC pane and the Raw / Defanged / Copy all buttons. Clicking an IOC opens a popover card enriched from keyless, CORS-enabled sources. Classic scripts sharing `globalThis.NXI`; no build, no dependencies (ADR-0007).
 
-**Load order** (`index.html`, all `defer`): `tlds → extract → links → lookup → card → audio → app → fx`. Each file is an IIFE that attaches its namespace to `globalThis.NXI` (`NXI.TLDS`, `NXI.extract`, `NXI.links`, `NXI.lookup`, `NXI.card`, `NXI.audio`, `NXI.fx`); only `app.js` and `fx.js` touch the DOM at load, and only when their elements exist. As of Phase 03, `tlds.js`, `extract.js` and `app.js` are complete; `links.js`, `lookup.js`, `card.js` and `audio.js` are filled in by Phases 04 and 05.
+**Load order** (`index.html`, all `defer`): `tlds → extract → links → lookup → card → audio → app → fx`. Each file is an IIFE that attaches its namespace to `globalThis.NXI` (`NXI.TLDS`, `NXI.extract`, `NXI.links`, `NXI.lookup`, `NXI.card`, `NXI.audio`, `NXI.fx`); only `app.js` and `fx.js` touch the DOM at load, and only when their elements exist. As of Phase 04, `tlds.js`, `extract.js`, `links.js`, `lookup.js` and `app.js` are complete; `card.js` and `audio.js` are filled in by Phase 05.
 
 **Shell (Phase 02).** `app.js` applies the theme (`nxi.theme`, else `prefers-color-scheme`), binds the Live lookups (default on, `nxi.live`) and Sounds (default off, `nxi.sound`) toggles, the Raw/Defanged two-state toggle (`aria-pressed`, exposed as `NXI.display.mode`, with `NXI.display.onChange(fn)` for listeners) and a 150 ms debounced memo listener that calls `NXI.extract.extract`, renders the list and writes the count to `#iocs[data-count]`. Preferences read as `NXI.prefs.live.on` / `NXI.prefs.sound.on`. Storage failures fall back to in-memory state. Themes swap CSS custom properties on `<html data-theme>`; layout is a three-column grid collapsing to one column under 900 px.
 
@@ -38,6 +38,56 @@ A single page (`index.html`) with a memo pane, an extracted-IOC pane and the Raw
 - **Status.** `#status` (`role="status"`, polite) announces "N IOCs found" when the count changes and "Copied N IOCs (mode)". `#iocs` itself is no longer an `aria-live` region (a long list read aloud on every keystroke is noise).
 - `NXI.app` exposes `copyText(text, env)` and `fallbackCopy(text, doc)` for tests; `app.js` only initialises when `#memo` exists, so it loads in `node:vm`.
 
+## Launch links (Phase 04)
+`src/links.js` → `NXI.links`, pure. `vt(ioc)` → `https://www.virustotal.com/gui/ip-address/{ip}` (IPv4 and IPv6), `…/gui/domain/{domain}`, `…/gui/file/{hash}` for MD5, SHA-1 and SHA-256 (ADR-0008, Proposed until Phase 07), `null` for anything else. `ipinfo(ioc)` → `https://ipinfo.io/{ip}` for IPs, `null` for domains and hashes. `encodeSegment(value)` is `encodeURIComponent` with `:` kept literal (ADR-0015 #2); `lookup.js` uses it too.
+
+## Lookup engine (Phase 04)
+`src/lookup.js` → `NXI.lookup`. No DOM; the only file that calls `fetch(` (S3). Reads `fetch`, `AbortController`, `setTimeout` and `clearTimeout` from `globalThis` at call time, so tests inject fakes into the `vm` context.
+
+**Source table** (`NXI.lookup.sources`, one entry `{ id, label, appliesTo, url(value, type), parse(json, status) }` per endpoint, in request order):
+
+| id | Applies to | URL | Non-2xx handling |
+|---|---|---|---|
+| `rdap-ip` | ipv4, ipv6 | `https://rdap.org/ip/{ip}` (302 to the registry) | unavailable |
+| `ripe-prefix` | ipv4, ipv6 | `https://stat.ripe.net/data/prefix-overview/data.json?resource={ip}` | unavailable |
+| `ripe-rir` | ipv4, ipv6 | `https://stat.ripe.net/data/rir/data.json?resource={ip}&lod=2` (ADR-0015 #1) | unavailable |
+| `internetdb` | ipv4, ipv6 | `https://internetdb.shodan.io/{ip}` | 404 → `empty` (`exposure.noData`); 429 and others → unavailable |
+| `ipinfo` | ipv4, ipv6 | `https://ipinfo.io/{ip}/json` | 401/403/429 → `hidden`; others → unavailable |
+| `dns-a`, `dns-mx`, `dns-ns` | domain | `https://dns.google/resolve?name={domain}&type=A` (MX, NS) | unavailable; `Status: 3` → `empty` + `nxdomain` |
+| `rdap-domain` | domain | `https://rdap.org/domain/{domain}` | unavailable (e.g. `.de` has no RDAP service: 404) |
+| `hashlookup` | md5, sha1, sha256 | `https://hashlookup.circl.lu/lookup/{type}/{hash}` | 404 → `empty` (`hash.known: false`); CORS block → unavailable |
+
+**Queue (R8).** One global FIFO; one request in flight (`_stats().maxInFlight` stays 1); 250 ms gap after each response; 8 s timeout per request (`AbortController` plus a race, so a stalled body read also times out). `fetch(url, { method:'GET', mode:'cors', credentials:'omit', referrerPolicy:'no-referrer', cache:'default', redirect:'follow', signal })`, no headers (a CORS simple request, no preflight). The first request of an idle queue starts on the next tick, so `run()` can enqueue and prioritise first. `prioritize(value)` moves that IOC's pending jobs (and its resolved IP's) to the front, keeping their order; `run()` calls it for every IOC that is still loading, so the last clicked IOC goes next. A consumer that throws never stops the queue.
+
+**Cache.** `Map<value, record>` in memory for the page session, never persisted. `run(ioc, onUpdate, { live })` returns the live entry and calls `onUpdate(entry)` synchronously (replay), then after every source, then once more when `status` becomes `done`; finished entries replay with zero requests. Results for a closed card still fill the cache. `unsubscribe(value, fn)` detaches a listener. `abortPending()` (Live lookups switched off) empties the queue, aborts the request in flight and forgets unfinished entries (`cancelled: true`).
+
+**Skips (no request, not cached).** `skipped: 'reserved'` (`ioc.reserved` or `NXI.extract.classifyIp`, R6 + ADR-0012 #6), `'live-off'` (`{ live: false }`, A5), `'invalid'` (value fails the type's sanity pattern), `'error'` (an unexpected exception; never thrown).
+
+**Entry model.**
+```
+{ value, type, status: 'loading'|'done', skipped?, cancelled?,
+  sources: { <id>: 'pending'|'ok'|'empty'|'unavailable'|'hidden' },
+  sections: {
+    location: { cc, flag, city?, region? },                                  // city/region only from ipinfo (R11)
+    network:  { asn, holder, org, handle, name, cidr, range, rir, allocation },
+    exposure: { ports[], hostnames[], cpes[], tags[], vulnCount } | { noData: true },
+    domain:   { a[], mx[], ns[], nullMx?, nxdomain?, registrar, created, expires, ageDays, status[], nameservers[] },
+    hash:     { known, filename?, source?, size?, trust? },
+    resolved: { ip, status, sections, sources } | { ip, status:'done', skipped:'reserved', reserved }   // domains (R10)
+  } }
+```
+Every section object (except `resolved`) also has `from` (field → source id) and `alt` (field → `[{ value, source }]` from sources that disagreed); nothing is merged into a new value (ADR-0015 #3). A field is present only if a source returned it. `sectionState(entry, name)` → `loading` | `ready` | `unavailable`, using `SECTION_SOURCES`.
+
+**Normalisers** (`NXI.lookup.normalize`, pure, never throw): `rdapIp`, `rdapDomain(json, now)`, `ripePrefix`, `ripeRir`, `internetdb`, `ipinfo`, `dnsAnswer(json, 'A'|'MX'|'NS')`, `hashlookup`. RDAP parsing walks `entities` (nested too) for the `registrant` (preferring vCard `kind: org`) or `registrar` role, reads `fn` (else `org`) from `vcardArray`, takes `cidr0_cidrs` and `startAddress`–`endAddress`, `arin_originas0_originautnums` for an origin ASN, and the `registration`/`expiration` events (invalid dates are dropped). Domain age is whole days from `registration` to now.
+
+**Domain pipeline (R10).** A → MX → NS → RDAP domain; when the A answer arrives, the first A record, if public, starts the IP pipeline as its own cache entry, inserted right after the domain's remaining jobs; the domain is `done` when both are.
+
+**Indicators rule (R12, ADR-0014).** `indicators(sections)` → `{ level: 'gray'|'amber'|'red', reasons[] }` from `exposure` (or `resolved.sections.exposure`): red tags `tor vpn proxy malware c2 compromised doublepulsar` or any CVE → red; `pqc` ignored; any other tag or ≥ 5 ports → amber; otherwise gray. Reasons: red tags, other tags, "N CVEs", "N ports". Hashes: gray, "known file (CIRCL hashlookup)" when known. `flag(cc)` → regional-indicator emoji or `''`.
+
+**Debug hooks.** `_stats()` → `{ queued, inFlight, requests, maxInFlight, cached }`, `_reset()`, `configure({ gapMs, timeoutMs })`; none of them log.
+
+**Smoke test.** `node scripts/smoke_lookup.mjs 8.8.8.8 example.com <sha256>` runs the real pipeline with Node's `fetch` and prints the entries (needs network; not in CI). It sets a neutral `User-Agent`, because rdap.org answers 403 to Node's default one; browsers are unaffected.
+
 ## File layout
 ```
 nxioc/
@@ -55,6 +105,7 @@ nxioc/
 ├── scripts/
 │   ├── check.mjs               # policy gates (forbidden APIs, fetch placement, CSP, link attrs, layout)
 │   ├── update_tlds.mjs         # regenerates src/tlds.js from IANA (dev-time network only); --check
+│   ├── smoke_lookup.mjs        # runs the real lookup pipeline from Node (network; not in CI)
 │   └── phase_timeline.py       # visual timeline generator (method tool, not prefixed)
 ├── tests/                      # node:test + node:vm, zero deps; tests/fixtures/*.json = captured API responses
 ├── docs/                       # NXI_SPECIFICATION.md, NXI_DECISIONS.md, NXI_ARCHITECTURE.md, NXI_TIMELINE.svg,
@@ -67,15 +118,18 @@ nxioc/
 ```
 
 ## Data flow
-memo `input` (150 ms debounce) → `NXI.extract.extract` (cap → refang → scan → classify → dedupe → group) → `IocList.render` (paged rows, Raw/Defanged) → Copy all. No network request anywhere in this path (S2; verified with DevTools Network in Chromium and Brave). Then: click → lookup queue (sequential, session cache, timeouts, silent failure) → card (progressive sections, launch buttons). *Lookup and card: Phases 04 and 05.*
+memo `input` (150 ms debounce) → `NXI.extract.extract` (cap → refang → scan → classify → dedupe → group) → `IocList.render` (paged rows, Raw/Defanged) → Copy all. No network request anywhere in this path (S2; verified with DevTools Network in Chromium and Brave). Then: click → `NXI.lookup.run` (skip reserved / live-off; else one global sequential queue, session cache, 8 s timeouts, silent failure; domain → first public A record → IP pipeline) → `onUpdate(entry)` per source → card (progressive sections, `NXI.lookup.indicators`, `NXI.links` launch buttons). *Card: Phase 05.*
 
 ## Security model
-See `docs/NXI_SPECIFICATION.md` §4.3 (S1–S6). Enforced by `scripts/check.mjs` and gitleaks in CI. *Threat model: Phase 07.*
+See `docs/NXI_SPECIFICATION.md` §4.3 (S1–S6). Enforced by `scripts/check.mjs` and gitleaks in CI (`.gitleaks.toml`: default rules plus one allowlist entry for a public Snap signing-key ID inside the captured CIRCL fixtures, matched on value and path together). *Threat model: Phase 07.*
 
 ## Testing
 `node --test tests/` (`node:test` + `node:vm`, no dependencies) and `node scripts/check.mjs`; CI runs both plus `node scripts/contrast.mjs`.
-- `tests/helpers.mjs` `loadNXI(files)` loads the named `src/` files into one fresh `vm` context and returns its `NXI`.
+- `tests/helpers.mjs` `loadNXI(files, globals)` loads the named `src/` files into one fresh `vm` context (seeded with `globals`, e.g. a fake `fetch` and timers) and returns its `NXI`.
 - `scripts/check.mjs` gates: forbidden APIs (`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval(`, `new Function`, import/export, `XMLHttpRequest`, `WebSocket`, `sendBeacon`, `console.*`), `fetch(` only in `lookup.js`, exact CSP meta tag and no inline script/style/handlers/external URLs in `index.html`, `target="_blank"` with `rel="noopener noreferrer"`, `localStorage` keys limited to `nxi.theme|sound|live`, every script compiles and no package dependencies, script order. Prints the `src/*.js` line total.
 - `scripts/contrast.mjs` (reworked in Phase 03a for the Nx variables: text, muted and accent on bg/panel/accent-soft, on-accent on accent, accent on accent-soft at 3:1) computes WCAG contrast for each theme pair (text 4.5:1, focus ring 3:1); includes text on the hovered-row background since Phase 03; all pass (lowest: dark toggle-on 6.65:1, light button 6.16:1).
 - `tests/extract.test.mjs` (Phase 03): 97 table cases (each type positive and negative, every R3 form, boundaries), refang, dedupe, grouping, 50 `classifyIp` cases (every range plus public neighbours), defang round-trips, the golden output of `samples/NXI_mixed-sample.txt`, the input cap, hostile inputs, a 1,000-iteration fuzz loop, a 2 MiB performance budget (< 250 ms median) and both clipboard paths with fake `navigator`/`document`.
 - `node scripts/update_tlds.mjs --check` is a manual step (needs network).
+- `tests/links.test.mjs` (Phase 04): every IOC type, IPv6, encoding, the `null` IPinfo link for domains and hashes, malformed input.
+- `tests/lookup.test.mjs` (Phase 04): every normaliser against every fixture in `tests/fixtures/` (listed with URLs and capture times in its `README.md`), malformed input, the indicators rule, and the pipeline under a virtual clock and a fake `fetch` that counts concurrency: strict sequencing with the gap, the 8 s timeout on a never-resolving request, failures skipped, `prioritize`, cache replay with zero fetches, the domain → IP chain (public only), NXDOMAIN, reserved/live-off/invalid skips, ipinfo 401/403/429 → hidden, InternetDB 404 → empty, `abortPending`.
+
