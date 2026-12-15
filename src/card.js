@@ -368,7 +368,7 @@
       node.appendChild(dl);
     }
     if (sec.more) node.appendChild(skeletons([55]));
-    (sec.children || []).forEach(function (child) { node.appendChild(renderSection(child, 2)); });
+    const children = (sec.children || []).map(function (child) { return renderSection(child, 2); });
     if (sec.sources.length || sec.link) {
       const foot = el('p', 'card-sources', sec.sources.length ? 'Source: ' + sec.sources.join(', ') : '');
       if (sec.link) {
@@ -377,6 +377,7 @@
       }
       node.appendChild(foot);
     }
+    children.forEach(function (child) { node.appendChild(child); }); // nested sections after this section's own source line
     return node;
   }
 
@@ -396,8 +397,9 @@
 
   function place() {
     if (!state.node) return;
-    const r = state.node.getBoundingClientRect();
-    const pos = positionCard(state.anchor, { w: r.width, h: r.height }, viewport(), state.side);
+    // Layout size, not getBoundingClientRect(): the open animation scales the card, which would under-measure it.
+    const size = { w: state.node.offsetWidth, h: state.node.offsetHeight };
+    const pos = positionCard(state.anchor, size, viewport(), state.side);
     state.side = { left: pos.left, up: pos.up };
     state.node.style.left = pos.x + 'px';
     state.node.style.top = pos.y + 'px';

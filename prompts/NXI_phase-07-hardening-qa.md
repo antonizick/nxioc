@@ -37,3 +37,10 @@ Full `node --test tests/` (report counts), `node scripts/check.mjs`, plus the ne
 
 ## Phase-specific docs
 `docs/NXI_QA.md`, `docs/NXI_THREAT_MODEL.md`, README (limitations, tested browsers), SECURITY, `docs/NXI_ARCHITECTURE.md`, THIRD_PARTY_NOTICES, CHANGELOG, ADR status updates. If you change anything on the host OS (for example installing a browser), log it in `/home/nick/Documents/04 Resources/OSMods/`. Then the standard close-out checklist.
+
+## Phase 05 note (2026-12-15 14:23 CST)
+- Phase 05 QA ran in Chromium through a local static server (`http://127.0.0.1:<port>`), because the browser extension refuses `file://` URLs. Re-check the card over `file://` by hand (or with headless Chromium), and in Brave.
+- Reduced motion was verified only by the CSS rule (no emulation tool was available): confirm with DevTools rendering emulation.
+- The card does not yet truncate very long values (hostile-input task): long strings wrap (`overflow-wrap: anywhere`) and the card scrolls inside `max-height`. Add truncation if the 10,000-port test makes the card unusable.
+- The header link button (ADR-0018) is a new link-out: include it in the S5 link audit (only http(s), `noopener noreferrer`).
+- The `nxi_card_demo.gif` export from the extension did not land on this machine; record the GIF in Phase 07's browser pass if one is wanted.

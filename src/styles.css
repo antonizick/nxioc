@@ -96,6 +96,7 @@ body {
 .toggle:hover, .show-more:hover { border-color: var(--accent); }
 .toggle[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
 .toggle.icon { min-width: 2.2rem; text-align: center; }
+.custom-link { display: inline-flex; align-items: center; text-decoration: none; } /* user-configured header link (app.js settings) */
 
 /* ===== Layout: three areas, left to right (sketch) ===== */
 .layout {

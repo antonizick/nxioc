@@ -29,3 +29,6 @@ Code changes (report needed fixes as follow-ups), the final QA numbers (07 adds 
 
 ## Phase-specific docs
 README, `docs/NXI_USER-GUIDE.md`, THIRD_PARTY_NOTICES, SECURITY, CHANGELOG. Then the standard close-out checklist.
+
+## Phase 05 note (2026-12-15 14:23 CST)
+The card is built (see `docs/NXI_ARCHITECTURE.md` "Popover card", screenshots in `docs/qa/`). Document in the README and user guide: (1) the **header link button** (ADR-0018): set `CUSTOM_LINK_LABEL` and `CUSTOM_LINK_URL` at the top of `src/app.js`; it is hidden while the label has fewer than 2 characters or the URL is not absolute http(s); (2) card dismissal per ADR-0017 (display buttons and header toggles keep it open; clicking the same row closes it); (3) Phase 05 browser observations for Known limitations: CIRCL hashlookup was CORS-blocked in Chromium (hash cards show "unavailable from keyless source"), and rdap.org timed out at 8 s several times during QA (Network then fills from RIPEstat/ipinfo).

@@ -1,5 +1,13 @@
 // NXI app.js: wiring: theme, preferences, memo input, IOC list rendering, Raw/Defanged/Copy all.
 // Preferences only in localStorage (S4): nxi.theme, nxi.sound, nxi.live. DOM built with textContent only (S1).
+//
+// ===== Custom header link (edit these two lines) ================================================
+// A button shown to the left of "Live lookups" that opens CUSTOM_LINK_URL in a new tab.
+// It is hidden when CUSTOM_LINK_LABEL has fewer than 2 characters (after trimming), and also when
+// CUSTOM_LINK_URL is not an absolute http(s) URL. Example: 'Runbook' and 'https://wiki.example.com/soc'.
+const CUSTOM_LINK_LABEL = '';
+const CUSTOM_LINK_URL = '';
+// ================================================================================================
 (function (root) {
   'use strict';
   const NXI = (root.NXI = root.NXI || {});
@@ -256,6 +264,30 @@
     if (memo.value) run();
   }
 
+  // The custom header link from the settings at the top of this file: { label, url } or null when it should not appear.
+  function customLink(label, url) {
+    const text = typeof label === 'string' ? label.trim() : '';
+    if (text.length < 2) return null;
+    let href = null;
+    try {
+      const u = new URL(String(url));
+      if (u.protocol === 'https:' || u.protocol === 'http:') href = u.href;
+    } catch (e) { href = null; }
+    return href ? { label: text, url: href } : null;
+  }
+
+  // Placed before the Live lookups button inside the header toggles group. A plain link: it makes no request itself.
+  function bindCustomLink(group, before) {
+    const link = customLink(CUSTOM_LINK_LABEL, CUSTOM_LINK_URL);
+    if (!link || !group) return;
+    const a = el('a', 'toggle custom-link', link.label);
+    a.href = link.url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.title = link.url;
+    group.insertBefore(a, before || group.firstChild);
+  }
+
   function rowOf(target) {
     return target && typeof target.closest === 'function' ? target.closest('li.ioc') : null;
   }
@@ -299,6 +331,7 @@
   function init() {
     const byId = function (id) { return document.getElementById(id); };
     bindTheme(byId('toggle-theme'));
+    bindCustomLink(byId('toggle-live').parentNode, byId('toggle-live'));
     NXI.prefs = {
       live: bindBooleanPref(byId('toggle-live'), KEYS.live, true),
       sound: bindBooleanPref(byId('toggle-sound'), KEYS.sound, false, ['\u266a', '\u2715']),
@@ -319,6 +352,6 @@
     bindCard(byId('iocs'));
   }
 
-  NXI.app = { copyText: copyText, fallbackCopy: fallbackCopy, PAGE: PAGE };
+  NXI.app = { copyText: copyText, fallbackCopy: fallbackCopy, customLink: customLink, PAGE: PAGE };
   if (root.document && typeof root.document.getElementById === 'function' && root.document.getElementById('memo')) init();
 })(globalThis);

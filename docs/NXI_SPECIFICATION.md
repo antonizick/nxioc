@@ -117,6 +117,12 @@ Overrides the RIPEstat RIR URL in §2.1 and extends R8/R9. ADR-0014, ADR-0015.
 - **C3 Indicators tag list (R12 final).** Red: `tor`, `vpn`, `proxy`, `malware`, `c2`, `compromised`, `doublepulsar`, or any CVE. Ignored: `pqc` (post-quantum TLS, present on most HTTPS hosts). Amber: any other tag, or 5+ open ports.
 - **C4 Observed limits.** InternetDB rate-limits a burst of about 40 quick lookups from one address with HTTP 429 (`retry-after` about an hour); the card then shows Exposure as unavailable. rdap.org sometimes takes over 8 s to reach a registry (seen once for RIPE), so the RDAP row can time out and be skipped.
 
+### 4.8 Amendment v4 (2026-12-15 14:23 CST, Phase 05): card behaviour and the header link
+Extends R15 and the header layout. ADR-0016, ADR-0017, ADR-0018.
+- **D1 Header link (owner request).** An optional button left of "Live lookups", configured by `CUSTOM_LINK_LABEL` and `CUSTOM_LINK_URL` at the top of `src/app.js`. Hidden unless the trimmed label has at least 2 characters and the URL is an absolute `http(s)` URL. Opens in a new tab with `rel="noopener noreferrer"`; sends nothing from the page.
+- **D2 Dismissal (R15).** Clicks on the Raw/Defanged/Copy all buttons and the header toggles keep the card open; a click on the open card's own row closes it; scrolls in the first 150 ms after opening are ignored.
+- **D3 Brand colours (R17).** VirusTotal `#0b4dda` with a white label; IPinfo `#3091cf` with a `#1e283a` label (AA large text). Sources in ADR-0016.
+
 ### 4.4 Repository and publication requirement (mandatory)
 The project lives in a single Git repository, private on GitHub (A4), ready to publish. It must contain and keep accurate: README, LICENSE (MIT), NOTICE, THIRD_PARTY_NOTICES, SECURITY, CONTRIBUTING, CODE_OF_CONDUCT, CHANGELOG, .gitignore, .editorconfig, .github/ (CI, templates, Dependabot for GitHub Actions only), and docs/. There is no container, so `.dockerignore` is omitted (ADR-0009). Private data never gets committed; `.gitignore` and gitleaks enforce this.
 
