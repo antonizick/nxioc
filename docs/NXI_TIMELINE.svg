@@ -1,60 +1,64 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="332" viewBox="0 0 1200 332" role="img" aria-labelledby="tl-title tl-desc" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, sans-serif" data-timeline-format="1">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="tl-title tl-desc" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, sans-serif" data-timeline-format="1">
 <title id="tl-title">NXI timeline</title>
-<desc id="tl-desc">Planning and build timeline of NXI, as of 2026-12-15 07:23 CST. 1 working session(s); 2 phase(s) complete, 0 in progress, 0 blocked. Phase 01 Repository foundation &amp; governance: started 2026-12-15 06:58 CST, active 1 m. Phase 02 App shell, themes &amp; quality gates: started 2026-12-15 07:20 CST, active 3 m.</desc>
+<desc id="tl-desc">Planning and build timeline of NXI, as of 2026-12-15 12:22 CST. 2 working session(s); 2 phase(s) complete, 1 in progress, 0 blocked. Phase 01 Repository foundation &amp; governance: started 2026-12-15 06:58 CST, active 1 m. Phase 02 App shell, themes &amp; quality gates: started 2026-12-15 07:20 CST, active 3 m. Phase 03 Extraction core &amp; IOC list: started 2026-12-15 12:22 CST, active &lt; 1 m.</desc>
 <style>.card{fill:#fcfcfb;stroke:#d9d8d2}.t1{fill:#0b0b0b}.t2{fill:#52514e}.t3{fill:#6f6d68}.grid{stroke:#e1e0d9}.axis{stroke:#c3c2b7}.brk{fill:#f1f0ec}.brke{stroke:#c3c2b7;fill:none}.ph{fill:#2a78d6}.pl{fill:#1baf7a}.tail{stroke:#2a78d6}.tailpl{stroke:#1baf7a}.hb{fill:#fbe1d6}.hl{stroke:#eb6834}.wo{stroke:#eb6834;fill:none}.ap{stroke:#0b0b0b;fill:none}.sep{stroke:#e1e0d9}text{font-variant-numeric:tabular-nums}@media (prefers-color-scheme: dark){.card{fill:#1a1a19;stroke:#3a3a37}.t1{fill:#f0efec}.t2{fill:#c3c2b7}.t3{fill:#a3a19a}.grid{stroke:#2c2c2a}.axis{stroke:#4a4a46}.brk{fill:#262624}.brke{stroke:#4a4a46;fill:none}.ph{fill:#3987e5}.pl{fill:#199e70}.tail{stroke:#3987e5}.tailpl{stroke:#199e70}.hb{fill:#4a2a1c}.hl{stroke:#d95926}.wo{stroke:#d95926;fill:none}.ap{stroke:#f0efec;fill:none}.sep{stroke:#2c2c2a}}</style>
 <defs><pattern id="tl-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><rect class="hb" width="6" height="6"/><line class="hl" x1="1.5" y1="0" x2="1.5" y2="6" stroke-width="2.4"/></pattern></defs>
-<rect class="card" x="0.5" y="0.5" width="1199" height="331" rx="10"/>
+<rect class="card" x="0.5" y="0.5" width="1199" height="359" rx="10"/>
 <text class="t1" x="24" y="38" font-size="20" font-weight="600">NXI timeline</text>
-<text class="t2" x="24" y="60" font-size="13">Tue 15 Dec 2026 to Tue 15 Dec 2026 · times CST · as of 2026-12-15 07:23 CST</text>
+<text class="t2" x="24" y="60" font-size="13">Tue 15 Dec 2026 to Tue 15 Dec 2026 · times CST · as of 2026-12-15 12:22 CST</text>
 <rect class="ph" x="24.0" y="79" width="18" height="10" rx="3"/>
 <text class="t2" x="48" y="88" font-size="12">Phase (active)</text>
 <rect class="pl" x="149.4624" y="79" width="18" height="10" rx="3"/>
 <text class="t2" x="173.5" y="88" font-size="12">Planning session</text>
+<rect class="ph" x="286.848" y="79" width="12" height="10" rx="3"/>
+<path class="ph" d="M299.8 79l6 5l-6 5z"/>
+<text class="t2" x="310.8" y="88" font-size="12">In progress (to the as-of time)</text>
 <text class="t1" x="300" y="116" font-size="11" font-weight="600">Tue 15 Dec</text>
-<line class="grid" x1="353.7" x2="353.7" y1="142" y2="256" stroke-width="1"/>
-<text class="t3" x="353.7" y="134" font-size="11" text-anchor="middle">06:25</text>
-<line class="grid" x1="420.7" x2="420.7" y1="142" y2="256" stroke-width="1"/>
-<text class="t3" x="420.7" y="134" font-size="11" text-anchor="middle">06:30</text>
-<line class="grid" x1="487.8" x2="487.8" y1="142" y2="256" stroke-width="1"/>
-<text class="t3" x="487.8" y="134" font-size="11" text-anchor="middle">06:35</text>
-<line class="grid" x1="554.9" x2="554.9" y1="142" y2="256" stroke-width="1"/>
-<text class="t3" x="554.9" y="134" font-size="11" text-anchor="middle">06:40</text>
-<line class="grid" x1="622" x2="622" y1="142" y2="256" stroke-width="1"/>
-<text class="t3" x="622" y="134" font-size="11" text-anchor="middle">06:45</text>
-<line class="grid" x1="689" x2="689" y1="142" y2="256" stroke-width="1"/>
-<text class="t3" x="689" y="134" font-size="11" text-anchor="middle">06:50</text>
-<line class="grid" x1="756.1" x2="756.1" y1="142" y2="256" stroke-width="1"/>
-<text class="t3" x="756.1" y="134" font-size="11" text-anchor="middle">06:55</text>
-<line class="grid" x1="823.2" x2="823.2" y1="142" y2="256" stroke-width="1"/>
-<text class="t3" x="823.2" y="134" font-size="11" text-anchor="middle">07:00</text>
-<line class="grid" x1="890.3" x2="890.3" y1="142" y2="256" stroke-width="1"/>
-<text class="t3" x="890.3" y="134" font-size="11" text-anchor="middle">07:05</text>
-<line class="grid" x1="957.4" x2="957.4" y1="142" y2="256" stroke-width="1"/>
-<text class="t3" x="957.4" y="134" font-size="11" text-anchor="middle">07:10</text>
-<line class="grid" x1="1024.4" x2="1024.4" y1="142" y2="256" stroke-width="1"/>
-<text class="t3" x="1024.4" y="134" font-size="11" text-anchor="middle">07:15</text>
-<line class="grid" x1="1091.5" x2="1091.5" y1="142" y2="256" stroke-width="1"/>
-<text class="t3" x="1091.5" y="134" font-size="11" text-anchor="middle">07:20</text>
-<line class="grid" x1="1158.6" x2="1158.6" y1="142" y2="256" stroke-width="1"/>
+<line class="grid" x1="383.7" x2="383.7" y1="142" y2="284" stroke-width="1"/>
+<text class="t3" x="383.7" y="134" font-size="11" text-anchor="middle">06:30</text>
+<line class="grid" x1="476.7" x2="476.7" y1="142" y2="284" stroke-width="1"/>
+<text class="t3" x="476.7" y="134" font-size="11" text-anchor="middle">06:40</text>
+<line class="grid" x1="569.6" x2="569.6" y1="142" y2="284" stroke-width="1"/>
+<text class="t3" x="569.6" y="134" font-size="11" text-anchor="middle">06:50</text>
+<line class="grid" x1="662.6" x2="662.6" y1="142" y2="284" stroke-width="1"/>
+<text class="t3" x="662.6" y="134" font-size="11" text-anchor="middle">07:00</text>
+<line class="grid" x1="755.6" x2="755.6" y1="142" y2="284" stroke-width="1"/>
+<text class="t3" x="755.6" y="134" font-size="11" text-anchor="middle">07:10</text>
+<line class="grid" x1="848.6" x2="848.6" y1="142" y2="284" stroke-width="1"/>
+<text class="t3" x="848.6" y="134" font-size="11" text-anchor="middle">07:20</text>
+<rect class="brk" x="908.4" y="120" width="76" height="164"/>
+<path class="brke" stroke-width="1" d="M908.4 120L910.4 126L906.4 132L910.4 138L906.4 144L910.4 150L906.4 156L910.4 162L906.4 168L910.4 174L906.4 180L910.4 186L906.4 192L910.4 198L906.4 204L910.4 210L906.4 216L910.4 222L906.4 228L910.4 234L906.4 240L910.4 246L906.4 252L910.4 258L906.4 264L910.4 270L906.4 276L910.4 282L906.4 284"/>
+<path class="brke" stroke-width="1" d="M984.4 120L986.4 126L982.4 132L986.4 138L982.4 144L986.4 150L982.4 156L986.4 162L982.4 168L986.4 174L982.4 180L986.4 186L982.4 192L986.4 198L982.4 204L986.4 210L982.4 216L986.4 222L982.4 228L986.4 234L982.4 240L986.4 246L982.4 252L986.4 258L982.4 264L986.4 270L982.4 276L986.4 282L982.4 284"/>
+<text class="t2" x="946.4" y="134" font-size="10" text-anchor="middle">4 h 59 m idle</text>
+<line class="grid" x1="1019" x2="1019" y1="142" y2="284" stroke-width="1"/>
+<text class="t3" x="1019" y="134" font-size="11" text-anchor="middle">12:20</text>
+<line class="grid" x1="1172" x2="1172" y1="142" y2="284" stroke-width="1"/>
 <line class="axis" x1="300" x2="1172" y1="142" y2="142" stroke-width="1"/>
 <text class="t1" x="24" y="182" font-size="12" font-weight="600">Planning</text>
 <g id="tl-p00"><title>Planning &amp; spec refinement: 2026-12-15 06:24 CST to 2026-12-15 06:43 CST (19 m)</title>
-<rect class="pl" x="340.2" y="171" width="254.9" height="14" rx="3"/>
+<rect class="pl" x="327.9" y="171" width="176.7" height="14" rx="3"/>
 </g>
-<text class="t2" x="340.2" y="162" font-size="11">00 Planning &amp; spec refinement</text>
+<text class="t2" x="327.9" y="162" font-size="11">00 Planning &amp; spec refinement</text>
 <line class="sep" x1="24" x2="1176" y1="192" y2="192" stroke-width="1"/>
 <text class="t1" x="24" y="210" font-size="12" font-weight="600">01</text>
 <text class="t2" x="58" y="210" font-size="12">Repository foundation &amp; governance</text>
 <g id="tl-p01"><title>Phase 01 Repository foundation &amp; governance, started 2026-12-15 06:58 CST, finished 2026-12-15 06:59 CST, merged 2026-12-15 06:59 CST, active 1 m</title>
-<rect class="ph" x="796.4" y="199" width="13.4" height="14" rx="3"/>
+<rect class="ph" x="644" y="199" width="9.3" height="14" rx="3"/>
 </g>
-<text class="t2" x="815.8" y="210" font-size="11">1 m</text>
+<text class="t2" x="659.3" y="210" font-size="11">1 m</text>
 <text class="t1" x="24" y="238" font-size="12" font-weight="600">02</text>
 <text class="t2" x="58" y="238" font-size="12">App shell, themes &amp; quality gates</text>
 <g id="tl-p02"><title>Phase 02 App shell, themes &amp; quality gates, started 2026-12-15 07:20 CST, finished 2026-12-15 07:23 CST, merged 2026-12-15 07:23 CST, active 3 m</title>
-<rect class="ph" x="1091.5" y="227" width="40.2" height="14" rx="3"/>
+<rect class="ph" x="848.6" y="227" width="27.9" height="14" rx="3"/>
 </g>
-<text class="t2" x="1137.8" y="238" font-size="11">3 m</text>
-<text class="t3" x="24" y="282" font-size="11">Not started: 03, 04, 05, 06, 07, 08.</text>
-<text class="t3" x="24" y="300" font-size="11">Generated by scripts/phase_timeline.py from the Phase Log Timeline bullets and git. Idle gaps are collapsed; bar lengths within a session share one scale.</text>
+<text class="t2" x="882.5" y="238" font-size="11">3 m</text>
+<text class="t1" x="24" y="266" font-size="12" font-weight="600">03</text>
+<text class="t2" x="58" y="266" font-size="12">Extraction core &amp; IOC list</text>
+<g id="tl-p03"><title>Phase 03 Extraction core &amp; IOC list, started 2026-12-15 12:22 CST, active &lt; 1 m so far</title>
+<rect class="ph" x="1080.2" y="255" width="4" height="14" rx="3"/>
+<path class="ph" d="M1086.2 255l7 7l-7 7z"/>
+</g>
+<text class="t2" x="1100.2" y="266" font-size="11">&lt; 1 m so far</text>
+<text class="t3" x="24" y="310" font-size="11">Not started: 04, 05, 06, 07, 08.</text>
+<text class="t3" x="24" y="328" font-size="11">Generated by scripts/phase_timeline.py from the Phase Log Timeline bullets and git. Idle gaps are collapsed; bar lengths within a session share one scale.</text>
 </svg>
