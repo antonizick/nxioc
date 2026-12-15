@@ -3,24 +3,6 @@
 **Spec:** [`docs/NXI_SPECIFICATION.md`](docs/NXI_SPECIFICATION.md). **Decisions:** [`docs/NXI_DECISIONS.md`](docs/NXI_DECISIONS.md). **Agent rules:** [`CLAUDE.md`](CLAUDE.md). **Shared phase instructions:** [`prompts/NXI_shared-instructions.md`](prompts/NXI_shared-instructions.md)
 **Last updated:** 2026-12-15 14:23 CST (Phase 05 close-out)
 
-> ⚠️ **Mandatory:** every agent that works on this project keeps this file accurate. **Before doing any other work, set your phase to `🔄 In progress` and commit that change to `main`** (claim protocol: `prompts/NXI_shared-instructions.md` §1a). Other agents read this table from `main`. At the end, set it to `✅ Complete` or `⛔ Blocked` and add a Phase Log entry. See `CLAUDE.md`.
-
-## How to run a phase
-Open Claude Code in `/home/nick/Work/nxioc` and type one of:
-- `/phase`: run the next eligible phase. It checks dependencies, tells you if you're on the wrong model, resumes an `In progress` phase, and asks about any open questions it needs.
-- `/phase NN`: run a specific phase.
-- `/phase status`: show progress and what's next, without doing any work.
-- `/phase-add [after NN] <request or file>`: plan a new lettered phase (`07a`) from a change request. No product work, no claim.
-
-**Optional hands-off runs (PhaseHypervisor):** `phx preflight /home/nick/Work/nxioc` asks the foreseeable questions once, then `phx run /home/nick/Work/nxioc` runs the remaining phases unattended through `/phase NN --auto`, honouring the Gate column. Manual `/phase` stays the standard way; you can switch between the two at any phase boundary, and `/phase` stops if a `phx` supervisor is running this plan.
-
-The agent merges a completed phase into `main` and pushes it without asking (Nick's standing git authority); review its close-out summary.
-
-Each phase is claimed by a `chore(plan): start phase NN` commit on `main` and runs in its own worktree, `../nxioc-phase-NN`, so parallel sessions never share a checkout. `/phase status` flags any branch or worktree whose row is not `🔄 In progress`.
-
-**Parallelism:** two pairs can run side by side. **Phase 03 (extraction) and Phase 04 (lookup engine)** both start once Phase 02 is complete: 02 places every script tag and stub, 03 owns `extract.js`/`tlds.js`/list rendering, and 04 owns `lookup.js`/`links.js`. **Phase 06 (README) can run alongside Phase 05 (card)** once 04 is complete: 06 touches no file under `src/` or `index.html`. Phase 05 waits for 03 and 04; Phase 07 waits for 05 and 06.
-
-**Gate column** (read only by PhaseHypervisor; manual `/phase` ignores it): `auto` = may run unattended; `review` = pause for Nick after it; `owner` = Nick starts it. Empty means `auto`.
 
 **Status values:** ⬜ Not started · 🔄 In progress · ⛔ Blocked · ✅ Complete. Always write the icon **and** the word.
 
