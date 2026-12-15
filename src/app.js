@@ -1,10 +1,14 @@
-// NXI app.js: shell wiring: theme, preferences, Raw/Defanged toggle, memo input (list rendering is Phase 03).
-// Preferences only in localStorage (S4): nxi.theme, nxi.sound, nxi.live.
+// NXI app.js: wiring: theme, preferences, memo input, IOC list rendering, Raw/Defanged/Copy all.
+// Preferences only in localStorage (S4): nxi.theme, nxi.sound, nxi.live. DOM built with textContent only (S1).
 (function (root) {
   'use strict';
   const NXI = (root.NXI = root.NXI || {});
   const KEYS = { theme: 'nxi.theme', sound: 'nxi.sound', live: 'nxi.live' };
   const DEBOUNCE_MS = 150;
+  const PAGE = 500; // rows rendered per group before "Show N more" (ADR-0011)
+  const STATUS_CLEAR_MS = 4000;
+  const GROUPS = [['ips', 'IP addresses'], ['domains', 'Domains'], ['hashes', 'Hashes']];
+  const TYPE_LABELS = { ipv4: 'IPv4', ipv6: 'IPv6', domain: 'domain', md5: 'MD5', sha1: 'SHA-1', sha256: 'SHA-256' };
 
   function readPref(key) {
     try { return root.localStorage.getItem(key); } catch (e) { return null; }
@@ -49,27 +53,199 @@
     });
   }
 
+  // Raw/Defanged two-state toggle (A3). Listeners run on change (the list here; the open card in Phase 05).
   function bindDisplayMode(raw, defanged) {
-    const state = { mode: 'raw' };
+    const listeners = [];
+    const state = {
+      mode: 'raw',
+      onChange: function (fn) { listeners.push(fn); },
+    };
     function set(mode) {
+      if (state.mode === mode) return;
       state.mode = mode;
       raw.setAttribute('aria-pressed', String(mode === 'raw'));
       defanged.setAttribute('aria-pressed', String(mode === 'defanged'));
+      listeners.forEach(function (fn) { fn(mode); });
     }
     raw.addEventListener('click', function () { set('raw'); });
     defanged.addEventListener('click', function () { set('defanged'); });
     return state;
   }
 
-  function bindMemo(memo, iocs) {
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function shown(ioc, mode) {
+    return mode === 'defanged' ? NXI.extract.defang(ioc) : ioc.value;
+  }
+
+  // One focusable row per IOC (Phase 05 delegates click/keydown on these).
+  function makeRow(ioc, mode) {
+    const li = el('li', 'ioc');
+    li.tabIndex = 0;
+    li.setAttribute('data-value', ioc.value);
+    li.setAttribute('data-type', ioc.type);
+    li.appendChild(el('span', 'ioc-value', shown(ioc, mode)));
+    li.appendChild(el('span', 'chip', TYPE_LABELS[ioc.type] || ioc.type));
+    if (ioc.reserved) {
+      li.setAttribute('data-reserved', ioc.reserved);
+      const mark = el('span', 'marker', 'private/reserved');
+      mark.title = ioc.reserved;
+      li.appendChild(mark);
+    }
+    li.nxiIoc = ioc;
+    return li;
+  }
+
+  function IocList(container, emptyEl, status, display) {
+    this.container = container;
+    this.emptyEl = emptyEl;
+    this.status = status;
+    this.display = display;
+    this.result = { ips: [], domains: [], hashes: [], total: 0, truncated: false };
+    this.rows = [];
+    this.groupsEl = null;
+  }
+
+  IocList.prototype.render = function (result) {
+    this.result = result;
+    this.rows = [];
+    if (this.groupsEl) this.container.removeChild(this.groupsEl);
+    this.groupsEl = el('div', 'ioc-groups');
+    if (result.truncated) {
+      const mb = Math.round(NXI.extract.MAX_INPUT / 1048576);
+      this.groupsEl.appendChild(el('p', 'trunc-notice', 'The pasted text is over ' + mb + ' MB; only the first ' + mb + ' MB was scanned.'));
+    }
+    const self = this;
+    GROUPS.forEach(function (g) {
+      const items = result[g[0]];
+      if (!items.length) return;
+      const section = el('section', 'ioc-group');
+      const headingId = 'ioc-h-' + g[0];
+      const h = el('h3', 'ioc-group-title', g[1] + ' (' + items.length + ')');
+      h.id = headingId;
+      const ul = el('ul', 'ioc-list');
+      ul.setAttribute('aria-labelledby', headingId);
+      section.appendChild(h);
+      section.appendChild(ul);
+      self.groupsEl.appendChild(section);
+      self.appendRows(section, ul, items, 0);
+    });
+    this.emptyEl.hidden = result.total > 0;
+    this.container.setAttribute('data-count', String(result.total));
+    this.container.appendChild(this.groupsEl);
+  };
+
+  IocList.prototype.appendRows = function (section, ul, items, from) {
+    const mode = this.display.mode;
+    const to = Math.min(items.length, from + PAGE);
+    const frag = document.createDocumentFragment();
+    for (let i = from; i < to; i++) {
+      const row = makeRow(items[i], mode);
+      this.rows.push(row);
+      frag.appendChild(row);
+    }
+    ul.appendChild(frag);
+    const old = section.querySelector('.show-more');
+    if (old) section.removeChild(old);
+    if (to < items.length) {
+      const rest = items.length - to;
+      const more = el('button', 'show-more', 'Show ' + Math.min(rest, PAGE) + ' more (' + rest + ' hidden)');
+      more.type = 'button';
+      const self = this;
+      more.addEventListener('click', function () {
+        const firstNew = to;
+        self.appendRows(section, ul, items, to);
+        const next = ul.children[firstNew];
+        if (next) next.focus();
+      });
+      section.appendChild(more);
+    }
+  };
+
+  // Raw/Defanged re-renders values in place; no re-extraction.
+  IocList.prototype.refreshMode = function (mode) {
+    for (let i = 0; i < this.rows.length; i++) {
+      this.rows[i].firstChild.textContent = shown(this.rows[i].nxiIoc, mode);
+    }
+  };
+
+  function makeStatus(node) {
     let timer = null;
+    return function say(message, sticky) {
+      root.clearTimeout(timer);
+      node.textContent = message;
+      if (!sticky) timer = root.setTimeout(function () { node.textContent = ''; }, STATUS_CLEAR_MS);
+    };
+  }
+
+  // Clipboard: async API first; on absence or rejection, a temporary textarea and execCommand('copy').
+  function fallbackCopy(text, doc) {
+    if (!doc || !doc.body || typeof doc.createElement !== 'function') return false;
+    const previous = doc.activeElement;
+    const ta = doc.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.setAttribute('aria-hidden', 'true');
+    ta.className = 'offscreen';
+    doc.body.appendChild(ta);
+    let ok = false;
+    try {
+      ta.select();
+      ok = !!doc.execCommand('copy');
+    } catch (e) {
+      ok = false;
+    }
+    doc.body.removeChild(ta);
+    if (previous && typeof previous.focus === 'function') previous.focus();
+    return ok;
+  }
+
+  function copyText(text, env) {
+    const scope = env || root;
+    const nav = scope.navigator;
+    const doc = scope.document;
+    if (nav && nav.clipboard && typeof nav.clipboard.writeText === 'function') {
+      let pending;
+      try { pending = nav.clipboard.writeText(text); } catch (e) { return Promise.resolve(fallbackCopy(text, doc)); }
+      return Promise.resolve(pending).then(
+        function () { return true; },
+        function () { return fallbackCopy(text, doc); }
+      );
+    }
+    return Promise.resolve(fallbackCopy(text, doc));
+  }
+
+  function bindCopy(button, list, say) {
+    button.addEventListener('click', function () {
+      const n = list.result.total;
+      if (!n) { say('Nothing to copy yet.'); return; }
+      copyText(NXI.extract.format(list.result, list.display.mode)).then(function (ok) {
+        say(ok ? 'Copied ' + n + (n === 1 ? ' IOC' : ' IOCs') + ' (' + list.display.mode + ')' : 'Copy failed: select the list and copy it manually.');
+      });
+    });
+  }
+
+  function bindMemo(memo, list, say) {
+    let timer = null;
+    let lastTotal = -1;
+    function run() {
+      const found = NXI.extract.extract(memo.value);
+      list.render(found);
+      if (found.total !== lastTotal) {
+        lastTotal = found.total;
+        say(found.total + (found.total === 1 ? ' IOC found' : ' IOCs found'), true);
+      }
+    }
     memo.addEventListener('input', function () {
       root.clearTimeout(timer);
-      timer = root.setTimeout(function () {
-        const found = NXI.extract.extract(memo.value);
-        iocs.setAttribute('data-count', String(found.ips.length + found.domains.length + found.hashes.length));
-      }, DEBOUNCE_MS);
+      timer = root.setTimeout(run, DEBOUNCE_MS);
     });
+    if (memo.value) run();
   }
 
   function init() {
@@ -80,8 +256,14 @@
       sound: bindBooleanPref(byId('toggle-sound'), KEYS.sound, false),
     };
     NXI.display = bindDisplayMode(byId('btn-raw'), byId('btn-defanged'));
-    bindMemo(byId('memo'), byId('iocs'));
+    const say = makeStatus(byId('status'));
+    const list = new IocList(byId('iocs'), byId('iocs-empty'), say, NXI.display);
+    NXI.iocList = list;
+    NXI.display.onChange(function (mode) { list.refreshMode(mode); });
+    bindCopy(byId('btn-copy'), list, say);
+    bindMemo(byId('memo'), list, say);
   }
 
-  init();
+  NXI.app = { copyText: copyText, fallbackCopy: fallbackCopy, PAGE: PAGE };
+  if (root.document && typeof root.document.getElementById === 'function' && root.document.getElementById('memo')) init();
 })(globalThis);
