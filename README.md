@@ -1,10 +1,10 @@
-# NXIOC Extractor (NXI)
+Update the graphics in the Read Me document to look like the actual implementation, not the original concept colors and graphic I gave you to start with# NXIOC Extractor (NXI)
 
 NXIOC Extractor is a single-page IOC extractor for SOC work that needs **no API key, no build and no install**. Paste any text (alerts, emails, logs, reports) into the left pane. The middle pane lists the IP addresses, domains and file hashes found in it, as raw values or defanged. Click an IOC and a card opens with live enrichment from free, keyless sources, and with launch buttons for VirusTotal and IPinfo. Vanilla HTML, CSS and JavaScript only; no dependencies.
 
-![Layout sketch the app is built from](docs/NXI_source-sketch.png)
+![NXIOC Extractor in the dark Nx theme: memo pane, extracted IOCs and an open card for 8.8.8.8](docs/qa/NXI_phase05-card-ip-8.8.8.8-dark.jpg)
 
-*(The sketch defines the layout: memo, extracted IOCs, three buttons. The look is the Nx theme described in [ADR-0013](docs/NXI_DECISIONS.md).)*
+*The dark theme with a card open on `8.8.8.8` (a light theme is one click away; see the Theme toggle). The look follows the Nx theme, [ADR-0013](docs/NXI_DECISIONS.md); the original layout sketch is kept at [`docs/NXI_source-sketch.png`](docs/NXI_source-sketch.png).*
 
 ## Quick start
 1. Download or clone this repository.
