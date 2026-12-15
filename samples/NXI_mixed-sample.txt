@@ -1,0 +1,61 @@
+NXI mixed sample: fictional incident write-up for QA of the IOC Extractor.
+Every value below is a documentation range, a reserved example domain or well-known public
+infrastructure (spec S6). Nothing here comes from a real incident.
+
+Summary
+-------
+At 12:30:45 UTC on the day of the alert, the EDR agent (build 1.2.3.4.5) on workstation
+WS-0142 flagged an outbound burst. The host first queried the corporate resolver at
+10.20.30.40, then fell back to public resolvers 8.8.8.8 and 1.1.1.1, and later 9.9.9.9.
+DNS-over-HTTPS traffic also went to dns.google over IPv6 (2001:4860:4860::8888).
+
+The phishing email came from billing[@]example.com and asked the user to "verify an invoice"
+at hxxps://login[.]example[.]org/verify?id=7731. The reply-to header pointed to
+helpdesk@mail.example.net, which is not one of our domains.
+
+Network indicators (as received from the partner team, already defanged)
+-------------------------------------------------------------------------
+- 198.51.100[.]7     staging server named in the lure
+- 203[.]0[.]113[.]45 second-stage download host
+- evil[.]example[.]net     C2 domain (HTTP beacon every 60 s)
+- cdn.evil.example.net     resolved from the beacon's Host header
+- hxxp://203.0.113.45:8080/payload.bin
+- 192.0.2.10 (seen in the proxy log only)
+
+Internal and reserved addresses observed during the investigation
+-----------------------------------------------------------------
+The victim moved laterally from 192.168.1.10 to 172.16.5.4 over SMB. The VPN pool
+handed out 100.64.0.12. Loopback traffic on 127.0.0.1 and a link-local address
+169.254.10.20 appeared in the netstat output, along with fe80::1 and the IPv6
+documentation address 2001:db8::1 used by the lab copy of the payload.
+
+File indicators
+---------------
+The dropper wrote a zero-byte marker file. Its hashes are:
+  MD5     d41d8cd98f00b204e9800998ecf8427e
+  SHA-1   da39a3ee5e6b4b0d3255bfef95601890afd80709
+  SHA-256 E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855
+(The SHA-256 above is upper case on purpose; the list shows it once, in lower case.)
+
+Things that look like IOCs but are not
+--------------------------------------
+- The attachment was called readme.md and the second stage was file.exe.
+- The agent version string 1.2.3.4.5 is not an IP address.
+- The timestamp 12:30:45 is not an IPv6 address.
+- The ticket reference d41d8cd98f00b204e9800998ecf8427 is 31 hex characters, not a hash.
+- An address with a leading zero, 01.2.3.4, is ambiguous and ignored.
+- The build ID 2024.12.15 and the OID 1.3.6.1.4.1.311 are not IPs.
+
+Repeated mentions (must not create duplicates)
+----------------------------------------------
+Analysts re-checked 8.8.8.8, EXAMPLE.COM, Evil.Example.Net and
+d41d8cd98f00b204e9800998ecf8427e. The same IPv6 resolver also appears written out in
+full as 2001:4860:4860:0:0:0:0:8888.
+
+Placeholder for Phase 04: add one Tor exit relay address here once its InternetDB
+fixture confirms the "tor" tag; until then no such address is included.
+
+Next steps
+----------
+Block evil.example.net and login.example.org at the proxy, reset the user's password,
+and re-image WS-0142. Contact soc@example.com with questions.
