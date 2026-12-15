@@ -17,6 +17,9 @@ It does call the external services below from the user's browser, only on click 
 
 Links above were checked to answer HTTP 200 on 2026-12-15 14:03 CST (Phase 04), except Shodan's general terms page, which was not found at `https://www.shodan.io/legal` (404); Phase 06 confirms the right page. The CIRCL CC BY note was read from its service page the same day.
 
+## Trademarks and brand colours
+"VirusTotal" and "IPinfo" are trademarks of their owners. NXIOC Extractor names them only on the launch buttons that open their public pages, and is not affiliated with or endorsed by either. The button colours were read from each brand's own logo file on 2026-12-15 14:23 CST (ADR-0016): VirusTotal `#0b4dda` from https://www.virustotal.com/gui/images/favicon.svg; IPinfo `#3091cf` and `#1e283a` from https://website-cdn.assets.ipinfo.io/_next/static/media/logo-positive.0a4ba892.svg (the logo on https://ipinfo.io/). No logo or image is bundled.
+
 ## Look and feel
 The visual design and the background animation (`src/styles.css`, `src/fx.js`) are adapted from Nick Antonizick's own Nx-Bookmarks page (ADR-0013). No third-party code, fonts or images are involved.
 

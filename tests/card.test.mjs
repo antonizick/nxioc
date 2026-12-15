@@ -354,3 +354,15 @@ test('audio: never throws (no Web Audio, or a context that fails)', () => {
   t.prefs = { sound: { on: true } };
   assert.equal(t.audio.prime(), false);
 });
+
+// ---------------------------------------------------------------- custom header link (settings at the top of src/app.js)
+test('custom header link: shown only for a label of 2+ characters and an absolute http(s) URL', () => {
+  const NXI = loadNXI(['app.js'], { URL });
+  const f = NXI.app.customLink;
+  assert.deepEqual(plain(f('Runbook', 'https://wiki.example.com/soc')), { label: 'Runbook', url: 'https://wiki.example.com/soc' });
+  assert.deepEqual(plain(f('  OK  ', 'http://intranet.example.org/')), { label: 'OK', url: 'http://intranet.example.org/' });
+  for (const [label, url] of [['', 'https://example.com/'], ['X', 'https://example.com/'], [' Y ', 'https://example.com/'], [null, 'https://example.com/'],
+    ['Docs', ''], ['Docs', 'javascript:alert(1)'], ['Docs', 'data:text/html,x'], ['Docs', '/relative'], ['Docs', 'file:///etc/passwd']]) {
+    assert.equal(f(label, url), null, `${label} ${url}`);
+  }
+});

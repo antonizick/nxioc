@@ -19,6 +19,9 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 | ADR-0013 | 2026-12-15 13:29 CST | Product name NXIOC Extractor; Nx-Bookmarks look supersedes the sketch palette | Accepted | 03a |
 | ADR-0014 | 2026-12-15 14:02 CST | Indicators rule: final InternetDB tag list (`pqc` ignored, `doublepulsar` red) | Accepted | 04 |
 | ADR-0015 | 2026-12-15 14:02 CST | Lookup engine details: RIPEstat `rir` at `lod=2`, literal `:` in URLs, per-field provenance, `pending` state, `abortPending` | Accepted | 04 |
+| ADR-0016 | 2026-12-15 14:23 CST | Launch-button brand colours from each brand's own logo file; IPinfo label meets AA as large text | Accepted | 05 |
+| ADR-0017 | 2026-12-15 14:23 CST | Card interaction details: display/header controls keep the card open, same-row click toggles, Tab trap, scroll grace, layout-size positioning | Accepted | 05 |
+| ADR-0018 | 2026-12-15 14:23 CST | Owner-configured header link button (label and URL set at the top of `src/app.js`) | Accepted | 05 |
 
 ---
 
@@ -137,3 +140,27 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 7. **No request headers.** `fetch` gets only `method`, `mode:'cors'`, `credentials:'omit'`, `referrerPolicy:'no-referrer'`, `cache:'default'`, `redirect:'follow'` and the abort signal, so every call stays a CORS "simple request" (no preflight).
 **Consequences.** Phase 05 renders from `sections` and `sources` and skips the `from`/`alt` keys when listing fields (or shows `alt` values as "(source: value)"). Pinned by `tests/lookup.test.mjs`.
 
+## ADR-0016: Launch-button brand colours from each brand's own logo file
+**Recorded.** 2026-12-15 14:23 CST (Phase 05)
+**Context.** Spec §2.2 and R17 ask for VirusTotal and IPinfo launch buttons in each brand's colours, verified from a public source, never guessed, with AA-contrast labels. Neither company publishes a press-kit hex page that answered (ipinfo.io/brand is 404).
+**Options considered.** (a) Read the fills of each company's own logo file served from its site; (b) use VT's `theme-color` meta (`#3f51b5`, a Material indigo for the app chrome, not the logo); (c) pick visually similar colours.
+**Decision.** (a). VirusTotal `#0b4dda`: the only fill in https://www.virustotal.com/gui/images/favicon.svg (the VT mark, linked as the site icon). IPinfo `#3091cf` (mark) and `#1e283a` (wordmark): the two fills in https://website-cdn.assets.ipinfo.io/_next/static/media/logo-positive.0a4ba892.svg (the logo used on https://ipinfo.io/). Both fetched 2026-12-15 14:23 CST. VT label white on `#0b4dda` = 6.80:1 (AA). IPinfo label in its navy wordmark colour on its blue = 4.28:1, which meets AA for **large text** only; the labels are 1.2rem bold (19.2 px ≥ 18.66 px), so they qualify, and `scripts/contrast.mjs` checks this pair at 3:1. White on `#3091cf` would be 3.45:1, so navy is the better brand pairing.
+**Consequences.** Brand colours are the same in both themes (`--vt-*`, `--ipinfo-*`). Trademark note in THIRD_PARTY_NOTICES. If a brand changes its logo, update the variables and this ADR.
+
+## ADR-0017: Card interaction details
+**Recorded.** 2026-12-15 14:23 CST (Phase 05)
+**Context.** R15 says the card dismisses on any outside click, but the Phase 05 prompt also asks that toggling Raw/Defanged while a card is open updates its header, and A5 that switching Live lookups off mid-load shows the "Live lookups are off" note. With strict outside-click dismissal neither is reachable by mouse.
+**Decision.**
+1. A pointerdown inside the display buttons (`.actions`: Raw, Defanged, Copy all) or the header toggles (`.toggles`: custom link, Live lookups, Sounds, Theme) does **not** dismiss the card. Every other outside pointerdown does.
+2. Clicking the open card's own row closes it (toggle) instead of closing and immediately reopening.
+3. The card is `role="dialog"` with `aria-labelledby` on its value; focus moves to it on open (`preventScroll`), Tab and Shift+Tab cycle inside it, and Esc or the ✕ button closes it and returns focus to the row. After an outside click, focus stays where the user clicked.
+4. Scroll events (window or either pane, captured at the document) close the card, except scrolling inside the card and during the first 150 ms after opening (the opening click's own focus can scroll the pane).
+5. Positioning uses the card's layout size (`offsetWidth`/`offsetHeight`), not `getBoundingClientRect()`: the 150 ms open animation scales the card to 97 %, which under-measured it and let it overhang the edge by a few pixels (found in browser QA). The first placement chooses a side; later placements (ResizeObserver, window resize) keep it and only clamp.
+6. Keyboard opens anchor the card just right of the value text at the row's top edge.
+**Consequences.** Phase 07's keyboard and dismissal checks test these rules.
+
+## ADR-0018: Owner-configured header link button
+**Recorded.** 2026-12-15 14:23 CST (Phase 05; Nick's request during the phase)
+**Context.** Nick asked for a button to the left of "Live lookups" whose label and destination URL are defined in the heading of the JavaScript file, hidden when the label has fewer than two characters.
+**Decision.** Two constants at the top of `src/app.js`, `CUSTOM_LINK_LABEL` and `CUSTOM_LINK_URL`, both empty by default (so the button is hidden). `NXI.app.customLink(label, url)` trims the label and shows the button only when it has at least 2 characters **and** the URL parses as an absolute `http:` or `https:` URL (a `javascript:`, `data:`, `file:` or relative value hides it, S5). The button is an `<a class="toggle custom-link">` created with `textContent`, inserted before `#toggle-live`, opening in a new tab with `rel="noopener noreferrer"`. It is a plain navigation link: it makes no request itself and receives no IOC or pasted text (S2).
+**Consequences.** Spec amendment §4.8 D1. Phase 06 documents the setting in the README and user guide. Editing the file is the only way to set it (no UI, nothing in `localStorage`, S4).
