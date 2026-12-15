@@ -1,0 +1,56 @@
+# NXI: NXIOC Extractor user guide
+
+A walkthrough for analysts. The [README](../README.md) has the short version, the live-vs-link-out table and the limitations.
+
+## 1. The three panes
+1. **Memo (left).** Paste anything. Nothing is sent anywhere and your text is never rewritten.
+2. **Extracted IOCs (middle).** IPs, Domains and Hashes, with counts, de-duplicated, in order of first appearance. Groups longer than 500 rows show a "Show N more" button; Copy all always copies the full list. Private and reserved addresses carry a marker.
+3. **Buttons (right).** **Raw** and **Defanged** (one is always active) and **Copy all**, which copies the visible list in the current mode, one IOC per line. The line under the list announces counts and copy results.
+
+Header: the **Live lookups** toggle, optional **custom link** button, **Sounds** and **Theme**. A one-line notice names the services a click contacts.
+
+### Custom header link (optional)
+Open `src/app.js` and set the two constants at the top: `CUSTOM_LINK_LABEL` (at least 2 characters) and `CUSTOM_LINK_URL` (an absolute `http` or `https` URL). A button with that label then appears left of "Live lookups" and opens the URL in a new tab. Either value missing or invalid hides the button (ADR-0018). The button sends nothing from the page.
+
+## 2. Opening a card
+Left-click an IOC row, or focus it with Tab and press Enter or Space. The card opens beside the pointer (beside the row for keyboard use), stays inside the window, and takes keyboard focus. It closes with Esc, the ✕ button, a click anywhere outside it, a second click on the same row, or scrolling. Clicking **Raw / Defanged / Copy all** or a header toggle does *not* close it, so you can switch display mode and watch the card header follow (ADR-0017). Tab cycles inside the card; closing returns focus to the row.
+
+## 3. Card anatomy
+Top to bottom:
+1. **Header.** The IOC value in monospace (it follows Raw / Defanged), a type chip (IPv4, IPv6, Domain, MD5, SHA-1, SHA-256), a *Private/reserved* chip where it applies, a **Copy** button and ✕.
+2. **Indicators strip.** A coloured bar with a level word and the reasons, for example "tor · self-signed · 3 ports". See section 4.
+3. **Sections**, filled in one at a time as answers arrive:
+   - IP: **Location** (flag and country, plus city and region only when ipinfo answers), **Network** (ASN, organisation, CIDR, allocation, RIR), **Exposure** (ports, hostnames, CPEs, tags, CVE count).
+   - Domain: **Domain** (A, MX, NS records, registrar, created and expiry dates, age, status), then **Resolves to**, the first public IP address with its own Location, Network and Exposure.
+   - Hash: **Hash** (known-file status from CIRCL).
+   Where two sources disagree, both values are shown with their source; they are never merged. Small footnotes name the source of each section.
+4. **Reputation block.** Always the neutral text "Reputation checks live on VirusTotal". There is no score or verdict because a keyless lookup of one is impossible.
+5. **Launch buttons.** **VirusTotal** (every type) and **IPinfo** (IPs only) open the public page for the raw value in a new tab (`rel="noopener noreferrer"`). They are the same whether live lookups are on or off.
+
+## 4. What the states mean
+| What you see | Meaning |
+|---|---|
+| Shimmering placeholder bars | **Skeleton:** the section's sources are still queued or in flight. |
+| "unavailable from keyless source" | **Unavailable:** every source for that section failed, timed out, was rate-limited or was CORS-blocked. Normal for hashes (CIRCL blocks browsers) and for Exposure after Shodan's rate limit. |
+| A short note such as "No exposure data" or "Not in CIRCL hashlookup" | **Empty:** the source answered and has nothing on this value. That is a valid answer, not a failure. |
+| A row (city, region) simply absent | **Hidden:** ipinfo answered 401, 403 or 429, so its rows are dropped silently. |
+| "Private/reserved address (…): no public data." | **Reserved:** private, loopback, link-local, documentation and similar ranges are never looked up. Launch buttons still work. |
+| "Live lookups are off…" | **Live-off:** the header toggle is off, so the card made no request. Switching it off mid-load stops the queue. Turn it on and click again to look up. |
+| Nothing missing but values differ between sources | Both are shown with their sources. |
+
+Failures are silent by design: a missing section never blocks the rest of the card.
+
+## 5. How the Indicators strip is computed
+It is "indicators, not a verdict". It uses **only Shodan InternetDB data** for the IP (for a domain, its first resolved public IP), through a fixed rule (spec R12, ADR-0014):
+- **Red:** any tag of `tor`, `vpn`, `proxy`, `malware`, `c2`, `compromised` or `doublepulsar`, or at least one known CVE.
+- **Amber:** any other tag (for example `cdn`, `cloud`, `hosting`, `self-signed`, `starttls`), or 5 or more open ports.
+- **Gray:** no signal, no data, or InternetDB has no record.
+- The `pqc` tag (post-quantum TLS) is ignored: it is on most modern HTTPS hosts.
+- **Hashes** are always gray; if CIRCL knows the file the note says "known file (CIRCL hashlookup)".
+The reasons list red tags first, then other tags, CVE count and port count. Amber does not mean malicious: a CDN host such as `example.com`'s address is amber because it is shared infrastructure. Gray does not mean safe. Use VirusTotal for reputation.
+
+## 6. Privacy switches
+- **Live lookups off** for sensitive investigations: no request is made on click (including no DNS resolution, which can tip off a domain's owner). See the README's *Privacy and opsec*.
+- Preferences (theme, sounds, live lookups) are the only things stored, in `localStorage`.
+- **Sounds** (off by default) play a soft hover and click blip after your first interaction; the audio context is created only on a user gesture.
+- With `prefers-reduced-motion`, the background animation and card transitions are off.

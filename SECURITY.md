@@ -1,7 +1,9 @@
 # Security policy
 
 ## Reporting a vulnerability
-Please report privately through GitHub: **Security → Report a vulnerability** on this repository. Do not open a public issue for a vulnerability. Expect an acknowledgement within a few days.
+Please report privately through GitHub: **Security → Report a vulnerability** on this repository. Do not open a public issue for a vulnerability. Expect an acknowledgement within a few days. This is a one-person project with no bounty; supported versions are the latest commit on `main` and the latest release.
+
+If GitHub private reporting is unavailable to you, open a public issue that says only that you have a security report and ask for a private channel; do not include details.
 
 ## Baseline (S1–S6, summary)
 Full text: `docs/NXI_SPECIFICATION.md` §4.3.
@@ -11,3 +13,15 @@ Full text: `docs/NXI_SPECIFICATION.md` §4.3.
 - **S4** No API keys, analytics, third-party scripts, fonts or CDNs; `localStorage` holds only preferences.
 - **S5** External links use `target="_blank" rel="noopener noreferrer"`.
 - **S6** No real incident or customer data in the repo; gitleaks runs in CI.
+
+## Threat summary
+NXIOC Extractor is a static page opened from `file://` or a static server. It has no backend, account, key or stored data. What it handles, and how:
+- **Untrusted pasted text.** Treated as hostile. It is parsed by pure functions and only ever rendered with `textContent`; the pasted text stays in the page and is never sent anywhere (S1, S2).
+- **Untrusted API responses.** Every response from the keyless sources is parsed as JSON, normalised field by field and rendered with `textContent`. A malformed answer counts as "source unavailable" and cannot reach the DOM as markup (S1).
+- **Request construction.** Endpoints are fixed templates; the IOC value is validated, URL-encoded and never selects the host (S3). `scripts/check.mjs` fails the build on `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval`, `new Function`, or `fetch(` outside `src/lookup.js`.
+- **Content Security Policy** (meta tag): `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https:; base-uri 'none'; form-action 'none'`. `connect-src https:` is as wide as it is because rdap.org redirects to many registry servers (ADR-0010). Inline scripts and event handlers are blocked.
+- **No keys, no telemetry.** No API key exists in the repository; there are no third-party scripts, fonts or CDNs; `localStorage` holds the three display preferences only (S4). CI runs gitleaks (S6).
+- **Outbound links** use a fixed template, the validated raw value and `target="_blank" rel="noopener noreferrer"` (S5). The optional header link accepts only an absolute `http(s)` URL set in the source (ADR-0018).
+- **Privacy exposure** is the clicked value reaching the third-party services listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); see the README's *Privacy and opsec* for the DNS tip-off risk and the *Live lookups* switch.
+- **Out of scope:** a compromised browser, a malicious copy of the repository, and the behaviour of the third-party services themselves.
+A full threat model with hostile-input tests is delivered in Phase 07 (`docs/NXI_THREAT_MODEL.md`).
