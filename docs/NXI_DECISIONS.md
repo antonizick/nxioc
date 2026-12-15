@@ -22,6 +22,7 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 | ADR-0016 | 2026-12-15 14:23 CST | Launch-button brand colours from each brand's own logo file; IPinfo label meets AA as large text | Accepted | 05 |
 | ADR-0017 | 2026-12-15 14:23 CST | Card interaction details: display/header controls keep the card open, same-row click toggles, Tab trap, scroll grace, layout-size positioning | Accepted | 05 |
 | ADR-0018 | 2026-12-15 14:23 CST | Owner-configured header link button (label and URL set at the top of `src/app.js`) | Accepted | 05 |
+| ADR-0019 | 2026-12-15 16:51 CST | Block message, row selection and click-to-copy: click copies and opens the card, row checkbox selects, one IOC per line, follows Raw/Defanged, `PREAMBLE` constant | Accepted (intake; Phase 06a implements) | 06a |
 
 ---
 
@@ -164,3 +165,19 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 **Context.** Nick asked for a button to the left of "Live lookups" whose label and destination URL are defined in the heading of the JavaScript file, hidden when the label has fewer than two characters.
 **Decision.** Two constants at the top of `src/app.js`, `CUSTOM_LINK_LABEL` and `CUSTOM_LINK_URL`, both empty by default (so the button is hidden). `NXI.app.customLink(label, url)` trims the label and shows the button only when it has at least 2 characters **and** the URL parses as an absolute `http:` or `https:` URL (a `javascript:`, `data:`, `file:` or relative value hides it, S5). The button is an `<a class="toggle custom-link">` created with `textContent`, inserted before `#toggle-live`, opening in a new tab with `rel="noopener noreferrer"`. It is a plain navigation link: it makes no request itself and receives no IOC or pasted text (S2).
 **Consequences.** Spec amendment §4.8 D1. Phase 06 documents the setting in the README and user guide. Editing the file is the only way to set it (no UI, nothing in `localStorage`, S4).
+
+## ADR-0019: Block message, row selection and click-to-copy
+**Recorded.** 2026-12-15 16:51 CST (intake for Phase 06a, `/phase-add`; decisions by Nick)
+**Context.** Nick wants to mark the malicious IOCs in a mixed list and copy a ready-made message, "SOC please block:" followed by those IOCs, and to copy any single IOC by clicking it. A left-click on a row already opens the lookup card (R15, ADR-0017), so one row now carries three actions: open the card, copy, and select.
+**Options considered (row gestures).**
+| Option | Pros | Cons |
+|---|---|---|
+| Click copies **and** opens the card; checkbox selects | One click does both; checkbox is discoverable; no feature lost | Every card open also overwrites the clipboard |
+| Click copies only; ⓘ button opens the card; checkbox selects | Clipboard changes only on intent | Changes the core click-to-enrich gesture (R15) |
+| Click opens the card; Ctrl-click selects; copy icon per row | Today's click unchanged | Hidden gesture; extra icon per row |
+**Decision.**
+1. A left-click on a row copies its value **and** opens the card. A checkbox at the start of each row selects it for the block message.
+2. The message is the preamble line followed by the selected IOCs, **one per line**.
+3. Single copies and the message **follow the Raw/Defanged toggle**, as Copy all does (ADR-0003).
+4. The preamble is a **JS constant only**: `PREAMBLE` at the top of `src/app.js`, default `SOC please block: ` (same pattern as ADR-0018). There is no in-page editing and nothing is stored (S4).
+**Consequences.** Phase 06a implements this and amends R15 in spec §4.9. The defaults it settles (list order, keyboard selection, empty-selection behaviour, popup cap) are appended here as a Phase 06a addendum. Selection lives in memory only and causes no request (S2). Phase 07 covers it in its keyboard, accessibility and threat-model passes.
