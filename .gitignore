@@ -1,0 +1,19 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/
+
+# Node
+node_modules/
+
+# Logs, secrets, scratch
+*.log
+.env
+.env.*
+scratch/
+
+# DevTools exports may contain IOCs
+*.har
