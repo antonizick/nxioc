@@ -16,6 +16,7 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 | ADR-0010 | 2026-12-15 06:38 CST | CSP meta tag with `connect-src https:` | Accepted 2026-12-15 07:23 CST (verified in Phase 02) | 00 |
 | ADR-0011 | 2026-12-15 12:34 CST | Long IOC lists: 500 rows per group, then "Show N more" | Accepted | 03 |
 | ADR-0012 | 2026-12-15 12:34 CST | Extraction matching rules beyond the spec grammar | Accepted | 03 |
+| ADR-0013 | 2026-12-15 13:29 CST | Product name NXIOC Extractor; Nx-Bookmarks look supersedes the sketch palette | Accepted | 03a |
 
 ---
 
@@ -105,4 +106,10 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 8. **Input cap.** Text beyond 5 MiB (5,242,880 characters) is not scanned; the list shows a notice. The cut falls on whitespace near the cap, so no token is split.
 9. **Refanging** also understands `{dot}` and `[://]`, beyond the R3 list.
 **Consequences.** A few true positives need context (a bare `evil.zip` in prose is missed; written defanged or as a URL it is found). The rules are pinned by `tests/extract.test.mjs`; changing one is a new ADR.
+
+## ADR-0013: Product name NXIOC Extractor; Nx-Bookmarks look supersedes the sketch palette
+**Recorded.** 2026-12-15 13:29 CST (Phase 03a planning)
+**Context.** Nick tried the Phase 03 build and asked to brand it "NXIOC Extractor" and to make its theme, feel and subtle animations mirror his Nx-Bookmarks page. Spec R17 tied the dark theme to the sketch (charcoal, green panes, orange buttons) and A3 called the buttons "orange".
+**Decision.** The product is **NXIOC Extractor** in the UI and all living documents (the `NXI` prefix and the `nxioc` folder stay; verbatim source quotes and history are not rewritten). The Nx-Bookmarks visual language (its light/dark palettes, glass header with accent line, 10 px panels with hover lift, pill inputs, animated canvas background) replaces the sketch palette; the three buttons keep their Raw / Defanged / Copy all roles in the accent colour. The layout (three areas, left to right) stays as sketched. Sounds stay off by default (R16), with the reference blip voices handed to Phase 05.
+**Consequences.** Spec amendment in Phase 03a; `scripts/contrast.mjs` is reworked for the new variables; a `src/fx.js` canvas background is added and must honour reduced motion, the CSP and `file://`.
 
