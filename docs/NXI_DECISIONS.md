@@ -22,7 +22,7 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 | ADR-0016 | 2026-12-15 14:23 CST | Launch-button brand colours from each brand's own logo file; IPinfo label meets AA as large text | Accepted | 05 |
 | ADR-0017 | 2026-12-15 14:23 CST | Card interaction details: display/header controls keep the card open, same-row click toggles, Tab trap, scroll grace, layout-size positioning | Accepted | 05 |
 | ADR-0018 | 2026-12-15 14:23 CST | Owner-configured header link button (label and URL set at the top of `src/app.js`) | Accepted | 05 |
-| ADR-0019 | 2026-12-15 16:51 CST | Block message, row selection and click-to-copy: click copies and opens the card, row checkbox selects, one IOC per line, follows Raw/Defanged, `PREAMBLE` constant | Accepted (intake; Phase 06a implements) | 06a |
+| ADR-0019 | 2026-12-15 16:51 CST | Block message, row selection and click-to-copy: click copies and opens the card, row checkbox selects, one IOC per line, follows Raw/Defanged, `PREAMBLE` constant | Accepted (intake; implemented 2026-12-15 17:01 CST, Phase 06a) | 06a |
 
 ---
 
@@ -181,3 +181,13 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 3. Single copies and the message **follow the Raw/Defanged toggle**, as Copy all does (ADR-0003).
 4. The preamble is a **JS constant only**: `PREAMBLE` at the top of `src/app.js`, default `SOC please block: ` (same pattern as ADR-0018). There is no in-page editing and nothing is stored (S4).
 **Consequences.** Phase 06a implements this and amends R15 in spec §4.9. The defaults it settles (list order, keyboard selection, empty-selection behaviour, popup cap) are appended here as a Phase 06a addendum. Selection lives in memory only and causes no request (S2). Phase 07 covers it in its keyboard, accessibility and threat-model passes.
+**Phase 06a implementation (2026-12-15 17:01 CST).** The intake decisions stand; the defaults were kept as planned:
+- **List order**, not click order: the message follows the rendered list (IPs, domains, hashes), so it reads like the list Nick ticked from.
+- **Trailing space:** line 1 is `PREAMBLE` with trailing whitespace removed (`SOC please block:`); an empty or whitespace-only preamble omits line 1 and the pane shows "(no preamble set)".
+- **Empty selection:** clicking the pane copies nothing and says "No IOCs selected: tick the ones to block first." A bare preamble on the clipboard would be easy to paste by mistake.
+- **Space key:** Space on a focused row toggles selection (listbox convention); Enter copies and opens the card. Checkboxes are `tabIndex -1`, so 500 rows do not add 500 tab stops.
+- **Popup cap:** 20 IOC lines plus "… and N more" in the popup only; the clipboard always gets the full message.
+- **`KEEP_OPEN`** in `card.js` is now `.actions, .toggles, .ioc-select, .preamble-pane`.
+- **Selection key:** the lower-cased value, matching extraction's case-insensitive dedupe, so `Evil.Example.Net` and `evil.example.net` count as one selection across re-extractions.
+- **State:** `createSelection()` in `app.js` (pure, tested in `node:vm`); the page exposes a read-only `NXI.selection` (`count()`, `values()`, `message()`). No "Clear" button was added (follow-up if wanted).
+

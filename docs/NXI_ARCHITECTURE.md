@@ -36,7 +36,7 @@ A single page (`index.html`) with a memo pane, an extracted-IOC pane and the Raw
 - **Raw/Defanged** rewrite `span.ioc-value` text of rendered rows in place; nothing is re-extracted.
 - **Copy all** copies `NXI.extract.format(result, mode)` (all IOCs, not just rendered rows) with `navigator.clipboard.writeText`; if that is missing or rejects, a temporary off-screen `textarea` plus `document.execCommand('copy')` (focus restored). Both paths verified in Chromium and Brave over `file://`.
 - **Status.** `#status` (`role="status"`, polite) announces "N IOCs found" when the count changes and "Copied N IOCs (mode)". `#iocs` itself is no longer an `aria-live` region (a long list read aloud on every keystroke is noise).
-- `NXI.app` exposes `copyText(text, env)` and `fallbackCopy(text, doc)` for tests; `app.js` only initialises when `#memo` exists, so it loads in `node:vm`.
+- `NXI.app` exposes `copyText(text, env)` and `fallbackCopy(text, doc)` for tests (plus the Phase 06a block-message helpers below); `app.js` only initialises when `#memo` exists, so it loads in `node:vm`.
 
 ## Launch links (Phase 04)
 `src/links.js` → `NXI.links`, pure. `vt(ioc)` → `https://www.virustotal.com/gui/ip-address/{ip}` (IPv4 and IPv6), `…/gui/domain/{domain}`, `…/gui/file/{hash}` for MD5, SHA-1 and SHA-256 (ADR-0008, Proposed until Phase 07), `null` for anything else. `ipinfo(ioc)` → `https://ipinfo.io/{ip}` for IPs, `null` for domains and hashes. `encodeSegment(value)` is `encodeURIComponent` with `:` kept literal (ADR-0015 #2); `lookup.js` uses it too.
@@ -102,6 +102,14 @@ Every section object (except `resolved`) also has `from` (field → source id) a
 ## Header link (Phase 05)
 `CUSTOM_LINK_LABEL` / `CUSTOM_LINK_URL` at the top of `src/app.js` (ADR-0018). `NXI.app.customLink(label, url)` returns `{ label, url }` or `null` (label < 2 characters after trimming, or not an absolute http(s) URL); `init` inserts the `<a class="toggle custom-link">` before `#toggle-live`.
 
+## Block message and click-to-copy (Phase 06a, ADR-0019)
+- **Setting.** `PREAMBLE` at the top of `src/app.js` (default `'SOC please block: '`).
+- **Pure helpers** on `NXI.app`: `preambleLine(p)` (trailing whitespace removed), `blockMessage(preamble, iocs, mode)` (line 1 then one IOC per line, `\n`, no trailing newline; `defang` in Defanged mode), `blockPreview(preamble, iocs, mode, cap)` (popup text, `PREVIEW_CAP` = 20 then "… and N more") and `createSelection()`: a `Set` of lower-cased values with `has`, `set(ioc, on)`, `setResult(result)` (drops vanished values), `selected()` (list order), `count`, `message`, `preview`. All load in `node:vm` (`tests/app.test.mjs`).
+- **Wiring.** `IocList` takes the selection: `render` calls `selection.setResult` and then `onRender`; `makeRow(ioc, mode, selected)` puts `input.ioc-select` (`tabIndex -1`) before `span.ioc-value`, and keeps the value span and checkbox as the expandos `row.nxiValue` / `row.nxiBox` (`refreshMode` and `rowAnchor` use `nxiValue`, no longer `firstChild`). Selected rows have class `is-selected`. `bindRows` (was `bindCard`) handles `change` on checkboxes, row click (copy, then `consumeToggle`/`card.open`) and row keys (Enter copy + open, Space toggle). `bindPreamble` fills `button#preamble` (`.preamble-text`, `.preamble-state`, `data-count`, `aria-label`) and drives `#preamble-tip` with `NXI.card.positionCard`; it re-renders on selection changes, list renders and `NXI.display.onChange`. `init` exposes the read-only `NXI.selection` (`count`, `values`, `message`).
+- **Layout.** `div.ioc-column` holds the pane and `section.ioc-pane` in the middle grid column; `.ioc-pane` max height is reduced by `--preamble-h` (4.4rem).
+- **Card.** `KEEP_OPEN` adds `.ioc-select, .preamble-pane`.
+- **No network, no storage.** Selection, hover and pane clicks make no request and write nothing (verified with the Network panel, 2026-12-15 17:01 CST).
+
 ## File layout
 ```
 nxioc/
@@ -132,7 +140,7 @@ nxioc/
 ```
 
 ## Data flow
-memo `input` (150 ms debounce) → `NXI.extract.extract` (cap → refang → scan → classify → dedupe → group) → `IocList.render` (paged rows, Raw/Defanged) → Copy all. No network request anywhere in this path (S2; verified with DevTools Network in Chromium and Brave). Then: click → `NXI.lookup.run` (skip reserved / live-off; else one global sequential queue, session cache, 8 s timeouts, silent failure; domain → first public A record → IP pipeline) → `onUpdate(entry)` per source → card (progressive sections, `NXI.lookup.indicators`, `NXI.links` launch buttons). Row clicks and Enter/Space are delegated on `#iocs` in `app.js` (`bindCard`); lookups start nowhere else (S2).
+memo `input` (150 ms debounce) → `NXI.extract.extract` (cap → refang → scan → classify → dedupe → group) → `IocList.render` (paged rows, Raw/Defanged) → Copy all. No network request anywhere in this path (S2; verified with DevTools Network in Chromium and Brave). Then: click → `NXI.lookup.run` (skip reserved / live-off; else one global sequential queue, session cache, 8 s timeouts, silent failure; domain → first public A record → IP pipeline) → `onUpdate(entry)` per source → card (progressive sections, `NXI.lookup.indicators`, `NXI.links` launch buttons). Row clicks and Enter are delegated on `#iocs` in `app.js` (`bindRows`; Space toggles selection since Phase 06a); lookups start nowhere else (S2).
 
 ## Security model
 See `docs/NXI_SPECIFICATION.md` §4.3 (S1–S6). Enforced by `scripts/check.mjs` and gitleaks in CI (`.gitleaks.toml`: default rules plus one allowlist entry for a public Snap signing-key ID inside the captured CIRCL fixtures, matched on value and path together). *Threat model: Phase 07.*

@@ -4,7 +4,7 @@ A walkthrough for analysts. The [README](../README.md) has the short version, th
 
 ## 1. The three panes
 1. **Memo (left).** Paste anything. Nothing is sent anywhere and your text is never rewritten.
-2. **Extracted IOCs (middle).** IPs, Domains and Hashes, with counts, de-duplicated, in order of first appearance. Groups longer than 500 rows show a "Show N more" button; Copy all always copies the full list. Private and reserved addresses carry a marker.
+2. **Extracted IOCs (middle).** IPs, Domains and Hashes, with counts, de-duplicated, in order of first appearance. Groups longer than 500 rows show a "Show N more" button; Copy all always copies the full list. Private and reserved addresses carry a marker. Each row starts with a checkbox that selects it for the block message; selected rows get a tick, an accent bar on the left and a tinted fill. Above the list sits the two-line **preamble pane** (see "Block message" below).
 3. **Buttons (right).** **Raw** and **Defanged** (one is always active) and **Copy all**, which copies the visible list in the current mode, one IOC per line. The line under the list announces counts and copy results.
 
 Header: the **Live lookups** toggle, optional **custom link** button, **Sounds** and **Theme**. A one-line notice names the services a click contacts.
@@ -12,8 +12,27 @@ Header: the **Live lookups** toggle, optional **custom link** button, **Sounds**
 ### Custom header link (optional)
 Open `src/app.js` and set the two constants at the top: `CUSTOM_LINK_LABEL` (at least 2 characters) and `CUSTOM_LINK_URL` (an absolute `http` or `https` URL). A button with that label then appears left of "Live lookups" and opens the URL in a new tab. Either value missing or invalid hides the button (ADR-0018). The button sends nothing from the page.
 
+### Block message
+Use it to send a ready-made block request for the malicious IOCs in a mixed list (ADR-0019).
+1. Tick the IOCs to block (click the checkbox, or focus the row and press **Space**). A tick means "selected", nothing more: the app never marks an IOC as malicious.
+2. Hover the preamble pane, or Tab to it, to preview the message in a popup: the preamble line, then one IOC per line. The popup shows at most 20 IOCs plus "… and N more"; the copy is always complete.
+3. Click the pane, or press **Enter** or **Space** on it, to copy the message. The status line says "Copied block message (N IOCs, mode)". With nothing ticked, it copies nothing and says so.
+
+The message lists IOCs in **list order** (IPs, then domains, then hashes, as shown), not the order you ticked them, and follows **Raw / Defanged**. Line 1 is `PREAMBLE` without its trailing space. Editing the memo keeps the ticks of IOCs that are still extracted and drops the others; rows revealed by "Show N more" come up ticked. Ticks are kept in memory only (never stored, never sent) and a reload clears them. **Copy all** is different: it copies the *whole* list, ticked or not.
+
+**Changing the preamble.** Open `src/app.js` and edit `const PREAMBLE = 'SOC please block: ';` at the top (next to the custom-link settings), then reload. An empty string gives a message of IOC lines only, and the pane shows "(no preamble set)". There is no in-page editor on purpose.
+
+### Keyboard
+| Where | Key | Does |
+|---|---|---|
+| IOC row | Enter | Copies the value and opens the card |
+| IOC row | Space | Ticks or unticks the row (the checkboxes are not Tab stops) |
+| Preamble pane | Enter / Space | Copies the block message |
+| Preamble pane | Esc | Hides the preview popup |
+| Card | Esc | Closes the card and returns focus to the row |
+
 ## 2. Opening a card
-Left-click an IOC row, or focus it with Tab and press Enter or Space. The card opens beside the pointer (beside the row for keyboard use), stays inside the window, and takes keyboard focus. It closes with Esc, the ✕ button, a click anywhere outside it, a second click on the same row, or scrolling. Clicking **Raw / Defanged / Copy all** or a header toggle does *not* close it, so you can switch display mode and watch the card header follow (ADR-0017). Tab cycles inside the card; closing returns focus to the row.
+Left-click an IOC row, or focus it with Tab and press Enter. Both also copy the IOC's value (in the mode shown) to the clipboard; the status line says "Copied <value>". Clicking the checkbox only selects the row: it does not copy or open a card. The card opens beside the pointer (beside the row for keyboard use), stays inside the window, and takes keyboard focus. It closes with Esc, the ✕ button, a click anywhere outside it, a second click on the same row, or scrolling. Clicking **Raw / Defanged / Copy all**, a header toggle, a row checkbox or the preamble pane does *not* close it, so you can switch display mode and watch the card header follow (ADR-0017). Tab cycles inside the card; closing returns focus to the row.
 
 ## 3. Card anatomy
 Top to bottom:
