@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https:; base-uri 'none'; form-action 'none'">
-  <title>IOC Extractor</title>
+  <title>NXIOC Extractor</title>
   <link rel="stylesheet" href="src/styles.css">
   <script src="src/tlds.js" defer></script>
   <script src="src/extract.js" defer></script>
@@ -13,15 +13,18 @@
   <script src="src/card.js" defer></script>
   <script src="src/audio.js" defer></script>
   <script src="src/app.js" defer></script>
+  <script src="src/fx.js" defer></script>
 </head>
 <body>
+  <canvas id="bg-fx" aria-hidden="true"></canvas>
+
   <header class="app-header">
-    <h1 class="app-name">IOC Extractor</h1>
+    <h1 class="app-name">NXIOC Extractor</h1>
     <p class="notice" id="notice">Clicking an IOC queries Google DNS, Shodan InternetDB, RIPEstat, RDAP registries, ipinfo and CIRCL. Pasted text never leaves this page.</p>
     <div class="toggles" role="group" aria-label="Preferences">
       <button type="button" class="toggle" id="toggle-live" aria-pressed="true">Live lookups</button>
-      <button type="button" class="toggle" id="toggle-sound" aria-pressed="false">Sounds</button>
-      <button type="button" class="toggle" id="toggle-theme" aria-pressed="false">Theme: dark</button>
+      <button type="button" class="toggle icon" id="toggle-sound" aria-pressed="false" aria-label="Sounds" title="Sounds">&#9834;</button>
+      <button type="button" class="toggle icon" id="toggle-theme" aria-pressed="false" aria-label="Theme: dark" title="Theme: dark">&#9680;</button>
     </div>
   </header>
 
@@ -40,9 +43,9 @@
     </section>
 
     <div class="actions" role="group" aria-label="IOC display">
-      <button type="button" class="btn-orange" id="btn-raw" aria-pressed="true">Raw</button>
-      <button type="button" class="btn-orange" id="btn-defanged" aria-pressed="false">Defanged</button>
-      <button type="button" class="btn-orange" id="btn-copy">Copy all</button>
+      <button type="button" class="btn-action" id="btn-raw" aria-pressed="true">Raw</button>
+      <button type="button" class="btn-action" id="btn-defanged" aria-pressed="false">Defanged</button>
+      <button type="button" class="btn-action primary" id="btn-copy">Copy all</button>
     </div>
   </main>
 

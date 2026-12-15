@@ -14,7 +14,7 @@ A tagged, documented 1.0.0 that Nick can hand to colleagues as a folder or zip, 
 3. **Distributable:** `scripts/package.mjs` (Node built-ins only) writes a deterministic `dist/nxioc-1.0.0.zip` with `index.html`, `src/`, `README.md`, `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` and `samples/`, using fixed mtimes and sorted entries; it prints the SHA-256. `dist/` is git-ignored. Unzip it to a temp folder, double-click `index.html` there, and confirm it works.
 4. **Final report** `docs/NXI_FINAL-REPORT.md`: what was built; live vs link-out summary; deviations from the brief and their ADRs (hash CORS, MD5/SHA-1 links, CSP); verification evidence (link to `docs/NXI_QA.md`); known limitations; test counts; a **`## Timeline`** section containing only the generator's start and end marker lines (the same two lines as in the plan). Run `python3 scripts/phase_timeline.py --write --vault-note "/home/nick/Documents/02 Projects/NXI Implementation Plan.md"` on `main` after the merge to fill it. Never draw a chart by hand.
 5. **Definition of done:** tick every checkbox in the plan with a one-line evidence note, or explain why not.
-6. **Tag:** `git tag -a v1.0.0 -m "IOC Extractor 1.0.0"` on the merged `main` commit and push the tag (a tag is not a GitHub release; a GitHub release needs Nick's yes).
+6. **Tag:** `git tag -a v1.0.0 -m "NXIOC Extractor 1.0.0"` on the merged `main` commit and push the tag (a tag is not a GitHub release; a GitHub release needs Nick's yes).
 7. **Vault:** set the vault note's `status: complete` (if every phase is ✅), and add the final log line.
 
 ## Out of scope

@@ -1,8 +1,8 @@
 ---
-description: Start or resume an IOC Extractor build phase (e.g. /phase 03, /phase next, /phase status)
+description: Start or resume an NXIOC Extractor build phase (e.g. /phase 03, /phase next, /phase status)
 argument-hint: "[NN | NNa | next | status] [--auto]"
 ---
-You are executing an IOC Extractor build phase. Argument: `$ARGUMENTS` (empty means `next`).
+You are executing an NXIOC Extractor build phase. Argument: `$ARGUMENTS` (empty means `next`).
 
 PHX-CONTRACT: 1
 

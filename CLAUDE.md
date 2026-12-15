@@ -1,9 +1,9 @@
-# IOC Extractor (NXI): Agent Instructions
+# NXIOC Extractor (NXI): Agent Instructions
 
 These rules apply to every AI agent working in this repository. They are **mandatory**.
 
 ## What this project is
-A single-page, zero-API-key IOC extractor for SOC work. The user pastes text into a memo pane; the middle pane lists the IPs, domains and hashes found in it, shown raw or defanged. Left-clicking an IOC opens a popover card. The card enriches the IOC live from keyless, CORS-enabled endpoints (RDAP, RIPEstat, Shodan InternetDB, Google DNS-over-HTTPS, ipinfo, CIRCL hashlookup) and always ends with VirusTotal and IPinfo launch buttons. Stack: **vanilla HTML, CSS and JavaScript only**, as classic scripts opened straight from `file://`. No frameworks, no build, no runtime dependencies. Tests use Node's built-in `node:test` and `node:vm`.
+**NXIOC Extractor** is a single-page, zero-API-key IOC extractor for SOC work. The user pastes text into a memo pane; the middle pane lists the IPs, domains and hashes found in it, shown raw or defanged. Left-clicking an IOC opens a popover card. The card enriches the IOC live from keyless, CORS-enabled endpoints (RDAP, RIPEstat, Shodan InternetDB, Google DNS-over-HTTPS, ipinfo, CIRCL hashlookup) and always ends with VirusTotal and IPinfo launch buttons. Stack: **vanilla HTML, CSS and JavaScript only**, as classic scripts opened straight from `file://`. No frameworks, no build, no runtime dependencies. Tests use Node's built-in `node:test` and `node:vm`.
 
 ## Naming and timestamps (mandatory)
 - **Project prefix: `NXI`.** Project documents are named `NXI_<NAME>` (`NXI_IMPLEMENTATION_PLAN.md`, `docs/NXI_DECISIONS.md`, `prompts/NXI_phase-NN-<slug>.md`…) so they can be told apart from other projects' documents without their path. Any new project-specific document gets the prefix. `CLAUDE.md`, `README.md`, `LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md` and the like keep their conventional names.
