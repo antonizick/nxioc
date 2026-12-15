@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https:; base-uri 'none'; form-action 'none'">
+  <title>IOC Extractor</title>
+  <link rel="stylesheet" href="src/styles.css">
+  <script src="src/tlds.js" defer></script>
+  <script src="src/extract.js" defer></script>
+  <script src="src/links.js" defer></script>
+  <script src="src/lookup.js" defer></script>
+  <script src="src/card.js" defer></script>
+  <script src="src/audio.js" defer></script>
+  <script src="src/app.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <h1 class="app-name">IOC Extractor</h1>
+    <p class="notice" id="notice">Clicking an IOC queries Google DNS, Shodan InternetDB, RIPEstat, RDAP registries, ipinfo and CIRCL. Pasted text never leaves this page.</p>
+    <div class="toggles" role="group" aria-label="Preferences">
+      <button type="button" class="toggle" id="toggle-live" aria-pressed="true">Live lookups</button>
+      <button type="button" class="toggle" id="toggle-sound" aria-pressed="false">Sounds</button>
+      <button type="button" class="toggle" id="toggle-theme" aria-pressed="false">Theme: dark</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="pane memo-pane">
+      <label class="pane-label" for="memo">Paste text</label>
+      <textarea id="memo" class="memo" spellcheck="false" autocomplete="off" placeholder="Paste alerts, emails, logs or reports here. Defanged values such as 1[.]2[.]3[.]4 are understood."></textarea>
+    </section>
+
+    <section class="pane ioc-pane">
+      <h2 class="pane-label" id="iocs-heading">Extracted IOCs</h2>
+      <div id="iocs" class="iocs" aria-live="polite" aria-labelledby="iocs-heading" data-count="0">
+        <p class="empty" id="iocs-empty">No IOCs yet. Paste text on the left and the IP addresses, domains and hashes found in it appear here.</p>
+      </div>
+    </section>
+
+    <div class="actions" role="group" aria-label="IOC display">
+      <button type="button" class="btn-orange" id="btn-raw" aria-pressed="true">Raw</button>
+      <button type="button" class="btn-orange" id="btn-defanged" aria-pressed="false">Defanged</button>
+      <button type="button" class="btn-orange" id="btn-copy">Copy all</button>
+    </div>
+  </main>
+
+  <div id="card-root" hidden></div>
+</body>
+</html>

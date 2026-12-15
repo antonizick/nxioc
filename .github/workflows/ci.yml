@@ -18,9 +18,11 @@ jobs:
         with:
           node-version: 22
       - name: Unit tests
-        run: if [ -e tests ]; then node --test tests/; else echo "no tests yet (Phase 02)"; fi
+        run: node --test tests/
       - name: Policy gates
-        run: if [ -e scripts/check.mjs ]; then node scripts/check.mjs; else echo "no check.mjs yet (Phase 02)"; fi
+        run: node scripts/check.mjs
+      - name: Theme contrast (WCAG AA)
+        run: node scripts/contrast.mjs
 
   gitleaks:
     runs-on: ubuntu-latest
