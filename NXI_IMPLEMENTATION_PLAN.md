@@ -29,7 +29,7 @@ Each phase is claimed by a `chore(plan): start phase NN` commit on `main` and ru
 | Phase | Phase Name | Phase Purpose | AI Model to Use | Depends on | Status | Prompt to Initiate This Phase | Gate |
 |---|---|---|---|---|---|---|---|
 | 00 | Planning & spec refinement | Review source docs, resolve decisions, write the spec, plan and prompts | Opus 5.5 (`/model claude-opus-5-5`) | none | ✅ Complete | n/a (planning session) | owner |
-| 01 | Repository foundation & governance | MIT licence, governance files, CI with SHA-pinned actions + gitleaks, docs skeleton, private GitHub repo | Sonnet 5.5 (`/model claude-sonnet-5-5`) | 00 | 🔄 In progress | [prompts/NXI_phase-01-repo-foundation.md](prompts/NXI_phase-01-repo-foundation.md) | auto |
+| 01 | Repository foundation & governance | MIT licence, governance files, CI with SHA-pinned actions + gitleaks, docs skeleton, private GitHub repo | Sonnet 5.5 (`/model claude-sonnet-5-5`) | 00 | ✅ Complete | [prompts/NXI_phase-01-repo-foundation.md](prompts/NXI_phase-01-repo-foundation.md) | auto |
 | 02 | App shell, themes & quality gates | `index.html` three-pane layout per sketch, CSP, all script stubs in load order, themes/toggles/prefs, `scripts/check.mjs`, `node:vm` test helpers; CSP verified over `file://` | Sonnet 5.5 (`/model claude-sonnet-5-5`) | 01 | ⬜ Not started | [prompts/NXI_phase-02-app-shell.md](prompts/NXI_phase-02-app-shell.md) | auto |
 | 03 | Extraction core & IOC list | Pure `extract.js` (refang, IPv4/IPv6/domain/hash, reserved ranges, defang), IANA TLD snapshot, grouped list, Raw/Defanged/Copy all, 2 MB perf, sample file | Opus 5.5 (`/model claude-opus-5-5`) | 02 | ⬜ Not started | [prompts/NXI_phase-03-extraction-core.md](prompts/NXI_phase-03-extraction-core.md) | auto |
 | 04 | Keyless lookup engine & launch links | Captured fixtures, sequential queue + session cache + timeouts, silent failure, normalisers, domain→IP chain, indicators rule, VT/IPinfo link builders | Opus 5.5 (`/model claude-opus-5-5`) | 02 | ⬜ Not started | [prompts/NXI_phase-04-lookup-engine.md](prompts/NXI_phase-04-lookup-engine.md) | auto |
@@ -115,3 +115,12 @@ Newest entries at the bottom. Format: `### YYYY-MM-DD HH:MM TZ: Phase NN: <title
 - **Decisions:** A1–A7 / ADR-0001…0007 (prefix, hash CORS, buttons, repo and MIT, opsec toggle, browsers, `file://` delivery). Proposed for verification: ADR-0008 (VT MD5/SHA-1 links, Phase 07), ADR-0010 (CSP over `file://`, Phase 02). ADR-0009 drops `.dockerignore`.
 - **Refinements:** R1–R18 (defang rule, refanging, IOC grammar, reserved ranges, queue/cache/failure semantics, domain→IP chain, location honesty, indicators rule, CSP, popover behaviour, motion/audio, themes); security baseline S1–S6.
 - **Open question:** #8 (public at release), needed by Phase 08.
+
+### 2026-12-15 06:59 CST: Phase 01: Repository foundation & governance (✅ Complete)
+- **Timeline:** started 2026-12-15 06:58 CST (claim commit 37b3206) · finished 2026-12-15 06:59 CST · merged 2026-12-15 06:59 CST
+- **Built:** `LICENSE` (MIT, Nick Antonizick), `NOTICE`, `THIRD_PARTY_NOTICES.md` (services as links to verify in Phase 06), README stub, `SECURITY.md` (S1–S6 summary), `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1 by reference with summary), `CHANGELOG.md`, `.editorconfig`, `.gitignore`, `.github/` (CI, issue and PR templates, Dependabot for actions), `docs/NXI_ARCHITECTURE.md` skeleton. Private repo `antonizick/nxioc` created and `main` pushed.
+- **CI:** `actions/checkout` v7.0.1 (`3d3c42e5…`), `actions/setup-node` v7.2.0 (`8fccf151…`, Node 22), `gitleaks/gitleaks-action` v3.0.0 (`e0c47f4f…`), SHAs resolved with `gh api`. Test and check steps skip until Phase 02 creates them. gitleaks-action needs no licence key on a personal account.
+- **Verification:** local `gitleaks detect` over history: no leaks. Repo visibility `PRIVATE`. The only `{{` in the repo besides the generator is the GitHub Actions `${{ secrets.GITHUB_TOKEN }}` expression.
+- **Deviations:** none. The Contributor Covenant text is incorporated by reference with a short summary rather than copied verbatim.
+- **Follow-ups:** Phase 06 verifies the notice links; consider enabling GitHub private vulnerability reporting in repo settings (not done: a repo setting, not code).
+- **Tests:** no test code yet (Phase 02).
