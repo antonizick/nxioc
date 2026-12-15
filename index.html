@@ -33,7 +33,8 @@
 
     <section class="pane ioc-pane">
       <h2 class="pane-label" id="iocs-heading">Extracted IOCs</h2>
-      <div id="iocs" class="iocs" aria-live="polite" aria-labelledby="iocs-heading" data-count="0">
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+      <div id="iocs" class="iocs" role="region" aria-labelledby="iocs-heading" data-count="0">
         <p class="empty" id="iocs-empty">No IOCs yet. Paste text on the left and the IP addresses, domains and hashes found in it appear here.</p>
       </div>
     </section>

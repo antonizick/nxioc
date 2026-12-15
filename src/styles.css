@@ -91,7 +91,27 @@ body {
 }
 .btn-orange[aria-pressed="true"] { background: var(--btn-pressed); box-shadow: inset 0 0 0 3px var(--btn-text); }
 
-/* Placeholders that Phases 03 and 05 fill in. */
+/* IOC list (Phase 03). */
+.status { min-height: 1.3em; margin: 0 0 0.4rem; font-size: 0.85rem; color: var(--muted); }
+.trunc-notice { margin: 0 0 0.6rem; padding: 0.4rem 0.6rem; border: 1px solid var(--focus); border-radius: 4px; }
+.ioc-group + .ioc-group { margin-top: 0.9rem; }
+.ioc-group-title { font-size: 0.85rem; font-weight: 600; margin: 0 0 0.3rem; color: var(--muted); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.ioc-list { list-style: none; margin: 0; padding: 0; }
+.ioc {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.5rem;
+  padding: 0.15rem 0.35rem; border-radius: 3px; cursor: pointer;
+}
+.ioc:hover, .ioc:focus-visible { background: var(--toggle-on); }
+.ioc:hover .chip, .ioc:hover .marker, .ioc:focus-visible .chip, .ioc:focus-visible .marker { color: var(--text); }
+.ioc-value { min-width: 0; overflow-wrap: anywhere; }
+.marker { font-size: 0.7rem; color: var(--muted); font-style: italic; }
+.show-more {
+  margin-top: 0.4rem; background: var(--toggle); color: var(--toggle-text);
+  border: 1px solid var(--pane-border); border-radius: 4px; padding: 0.25rem 0.7rem; font: inherit; font-size: 0.8rem; cursor: pointer;
+}
+.offscreen { position: fixed; top: 0; left: -10000px; width: 1px; height: 1px; opacity: 0; }
+
+/* Placeholders that Phase 05 fills in. */
 .chip { display: inline-block; font-size: 0.7rem; padding: 0 0.4rem; border: 1px solid var(--pane-border); border-radius: 3px; color: var(--muted); }
 .card { background: var(--bg); color: var(--text); border: 1px solid var(--pane-border); border-radius: 6px; }
 .skeleton { background: var(--toggle); border-radius: 3px; min-height: 1em; }
