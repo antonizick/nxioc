@@ -13,6 +13,9 @@ const CUSTOM_LINK_URL = '';
 // line (trailing spaces dropped) followed by one selected IOC per line, in list order and in the current
 // Raw/Defanged mode. Leave it '' for a message of IOC lines only. Example: 'Please add to the firewall blocklist:'.
 const PREAMBLE = 'SOC please block: ';
+//
+// ===== Release version (shown in the page footer) ===============================================
+const VERSION = '1.0.0';
 // ================================================================================================
 (function (root) {
   'use strict';
@@ -716,6 +719,8 @@ const PREAMBLE = 'SOC please block: ';
     byId('toggle-sound').addEventListener('click', function () { NXI.audio.prime(); });
     document.addEventListener('pointerdown', function () { NXI.audio.prime(); }, true);
     document.addEventListener('keydown', function () { NXI.audio.prime(); }, true);
+    const ver = byId('app-version');
+    if (ver) ver.textContent = 'NXIOC Extractor v' + VERSION;
     bindCopy(byId('btn-copy'), list, say);
     bindMemo(byId('memo'), list, say);
     bindRows(byId('iocs'), list, say, updatePreamble);
@@ -723,7 +728,7 @@ const PREAMBLE = 'SOC please block: ';
 
   NXI.app = {
     copyText: copyText, fallbackCopy: fallbackCopy, customLink: customLink, PAGE: PAGE,
-    PREAMBLE: PREAMBLE, PREVIEW_CAP: PREVIEW_CAP,
+    PREAMBLE: PREAMBLE, VERSION: VERSION, PREVIEW_CAP: PREVIEW_CAP,
     preambleLine: preambleLine, blockMessage: blockMessage, blockPreview: blockPreview, createSelection: createSelection,
     createAdded: createAdded, memoWrap: memoWrap, NOWRAP_CHARS: NOWRAP_CHARS, cidrSize: cidrSize, BROAD: BROAD,
   };
