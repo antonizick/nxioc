@@ -19,6 +19,9 @@ const PREAMBLE = 'SOC please block: ';
   const NXI = (root.NXI = root.NXI || {});
   const KEYS = { theme: 'nxi.theme', sound: 'nxi.sound', live: 'nxi.live' };
   const DEBOUNCE_MS = 150;
+  // Above this many characters the memo stops soft-wrapping: the browser's own layout of a wrapped multi-MB textarea
+  // costs one 500-700 ms task on a 2 MiB paste; unwrapped it is 250-420 ms (Phase 07 measurement, ADR-0021).
+  const NOWRAP_CHARS = 256 * 1024;
   const PAGE = 500; // rows rendered per group before "Show N more" (ADR-0011)
   const STATUS_CLEAR_MS = 4000;
   const GROUPS = [['ips', 'IP addresses'], ['domains', 'Domains'], ['hashes', 'Hashes']];
@@ -460,12 +463,20 @@ const PREAMBLE = 'SOC please block: ';
         say(found.total + (found.total === 1 ? ' IOC found' : ' IOCs found'), true);
       }
     }
+    function wrap() {
+      const w = memoWrap(memo.value.length);
+      if (memo.getAttribute('wrap') !== w) memo.setAttribute('wrap', w);
+    }
     memo.addEventListener('input', function () {
+      wrap(); // synchronous, so a large paste is laid out unwrapped from its first frame
       root.clearTimeout(timer);
       timer = root.setTimeout(run, DEBOUNCE_MS);
     });
-    if (memo.value) run();
+    if (memo.value) { wrap(); run(); }
   }
+
+  // 'off' for a memo too large to soft-wrap cheaply, else 'soft' (ADR-0021).
+  function memoWrap(length) { return typeof length === 'number' && length > NOWRAP_CHARS ? 'off' : 'soft'; }
 
   // The custom header link from the settings at the top of this file: { label, url } or null when it should not appear.
   function customLink(label, url) {
@@ -676,7 +687,7 @@ const PREAMBLE = 'SOC please block: ';
     copyText: copyText, fallbackCopy: fallbackCopy, customLink: customLink, PAGE: PAGE,
     PREAMBLE: PREAMBLE, PREVIEW_CAP: PREVIEW_CAP,
     preambleLine: preambleLine, blockMessage: blockMessage, blockPreview: blockPreview, createSelection: createSelection,
-    createAdded: createAdded,
+    createAdded: createAdded, memoWrap: memoWrap, NOWRAP_CHARS: NOWRAP_CHARS,
   };
   if (root.document && typeof root.document.getElementById === 'function' && root.document.getElementById('memo')) init();
 })(globalThis);
