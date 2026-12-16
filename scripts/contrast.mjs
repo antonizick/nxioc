@@ -1,4 +1,4 @@
-// NXI contrast.mjs: numeric WCAG contrast check for the theme colour pairs in src/styles.css (Nx theme ADR-0013; card ADR-0016; selection ADR-0019).
+// NXI contrast.mjs: numeric WCAG contrast check for the theme colour pairs in src/styles.css (Nx theme ADR-0013; card ADR-0016; selection ADR-0019; added rows ADR-0020).
 // Reads the [data-theme] custom properties and prints ratio per pair; exit 1 if any is below AA.
 import { readFileSync } from 'node:fs';
 
@@ -28,6 +28,10 @@ const pairs = [
   // Phase 06a: selected IOC rows (value, marker, accent bar). The preamble pane and popup reuse text/muted/accent on --panel (above).
   ['text', 'selected', 4.5], ['muted', 'selected', 4.5],
   ['selected-border', 'selected', 3], ['selected-border', 'panel', 3],
+  // Phase 06b: rows added from a card (ADR-0020): violet value/marker/bar on its own fill, the hovered row, the selected
+  // fill and the card panel (Add button); the row's muted chip, marker and ✕ on the added fill.
+  ['added', 'added-soft', 4.5], ['added', 'accent-soft', 4.5], ['added', 'selected', 4.5], ['added', 'panel', 4.5],
+  ['added', 'bg', 4.5], ['muted', 'added-soft', 4.5], ['text', 'added-soft', 4.5],
 ];
 let bad = 0;
 for (const sel of [':root[data-theme="dark"]', ':root[data-theme="light"]']) {

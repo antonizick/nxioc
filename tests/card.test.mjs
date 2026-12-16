@@ -366,3 +366,61 @@ test('custom header link: shown only for a label of 2+ characters and an absolut
     assert.equal(f(label, url), null, `${label} ${url}`);
   }
 });
+
+// ---------------------------------------------------------------- Phase 06b: Add on Hostnames and A records (ADR-0020)
+test('Add: the 8.8.8.8 Hostnames row carries an add spec with both hostnames; no other row does', async () => {
+  const { C, L, clock } = setup(ip8888);
+  const ioc = { type: 'ipv4', value: '8.8.8.8' };
+  const entry = L.run(ioc);
+  await clock.runAll();
+  const m = plain(C.buildModel(ioc, entry, { mode: 'defanged' }));
+  const host = rowOf(sec(m, 'exposure'), 'Hostnames');
+  assert.deepEqual(host.add, { field: 'Hostnames', from: '8.8.8.8', candidates: ['dns.google', 'indus.capgemini.com'] });
+  const withAdd = m.sections.flatMap((s) => s.rows).filter((r) => r.add).map((r) => r.label);
+  assert.deepEqual(withAdd, ['Hostnames']);
+});
+
+test('Add: example.com A records get an add spec; Nameservers and MX never do; resolved Hostnames do', async () => {
+  const ip = '104.20.23.154';
+  const { C, L, clock } = setup([
+    ['https://dns.google/resolve?name=example.com&type=A', ok('dns-a-example.com')],
+    ['https://dns.google/resolve?name=example.com&type=MX', { status: 200, body: { Status: 0, Answer: [{ type: 15, data: '10 mail.example.com.' }] } }],
+    ['https://dns.google/resolve?name=example.com&type=NS', ok('dns-ns-example.com')],
+    ['https://rdap.org/domain/example.com', ok('rdap-domain-example.com')],
+    [`https://internetdb.shodan.io/${ip}`, { status: 200, body: { ip, ports: [443], tags: [], hostnames: ['www.example.com', 'not a host'], cpes: [], vulns: [] } }],
+  ]);
+  const ioc = { type: 'domain', value: 'example.com' };
+  const entry = L.run(ioc);
+  await clock.runAll();
+  const m = plain(C.buildModel(ioc, entry));
+  const r = sec(m, 'resolved');
+  assert.deepEqual(rowOf(r, 'A records').add, { field: 'A records', from: 'example.com', candidates: ['104.20.23.154', '172.66.147.243'] });
+  const d = sec(m, 'domain');
+  assert.ok(rowOf(d, 'Nameservers') && !rowOf(d, 'Nameservers').add);
+  assert.ok(rowOf(d, 'MX') && !rowOf(d, 'MX').add);
+  const exp = r.children.find((c) => c.key === 'resolved-exposure');
+  assert.deepEqual(rowOf(exp, 'Hostnames').add, { field: 'Hostnames', from: 'example.com', candidates: ['www.example.com'] });
+  assert.deepEqual(rowOf(exp, 'Hostnames').items, ['www.example.com', 'not a host']); // shown verbatim, only valid ones addable
+});
+
+test('Add: a single (reserved) A record is addable; only-invalid or hostile hostnames give no add and stay verbatim', async () => {
+  const { C, L, clock } = setup([
+    ['https://dns.google/resolve?name=intranet.example.org&type=A', { status: 200, body: { Status: 0, Answer: [{ type: 1, data: '10.1.2.3' }] } }],
+    ['https://internetdb.shodan.io/192.0.2.1', { status: 200, body: { ip: '192.0.2.1', ports: [], tags: [], cpes: [], vulns: [],
+      hostnames: ['<img src=x onerror=alert(1)>.example.com', 'foo.invalidtld', 'not a host', `${'a'.repeat(300)}.com`] } }],
+  ]);
+  const intra = { type: 'domain', value: 'intranet.example.org' };
+  const e1 = L.run(intra);
+  await clock.runAll();
+  const r = sec(plain(C.buildModel(intra, e1)), 'resolved');
+  assert.deepEqual(rowOf(r, 'A record').add, { field: 'A records', from: 'intranet.example.org', candidates: ['10.1.2.3'] });
+  // InternetDB answers for a public-looking address are mapped directly (the reserved skip happens before lookup;
+  // build the entry by hand so the hostile-hostname case is tested whatever the engine skips).
+  const entry = { status: 'done', sources: { internetdb: 'ok' }, sections: { exposure: { ports: [], tags: [], cpes: [], vulnCount: 0,
+    hostnames: ['<img src=x onerror=alert(1)>.example.com', 'foo.invalidtld', 'not a host', `${'a'.repeat(300)}.com`] } } };
+  const m = plain(C.buildModel({ type: 'ipv4', value: '198.51.100.7' }, entry));
+  const host = rowOf(sec(m, 'exposure'), 'Hostnames');
+  assert.ok(host, 'Hostnames row present');
+  assert.equal(host.add, undefined);
+  assert.equal(host.items[0], '<img src=x onerror=alert(1)>.example.com');
+});

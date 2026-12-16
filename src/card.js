@@ -15,8 +15,10 @@
     'dns-a': 'Google DNS', 'dns-mx': 'Google DNS', 'dns-ns': 'Google DNS', 'rdap-domain': 'RDAP', hashlookup: 'CIRCL hashlookup',
   };
   const CIRCL_URL = 'https://www.circl.lu/services/hashlookup/';
-  // pointerdown here does not dismiss the card (ADR-0017; row checkboxes and the preamble pane added by ADR-0019)
-  const KEEP_OPEN = '.actions, .toggles, .ioc-select, .preamble-pane';
+  // pointerdown here does not dismiss the card (ADR-0017; row checkboxes and the preamble pane added by ADR-0019;
+  // the added rows' ✕ by ADR-0020)
+  const KEEP_OPEN = '.actions, .toggles, .ioc-select, .preamble-pane, .added-remove';
+  const ADDABLE = { ipv4: true, ipv6: true, domain: true }; // what a card's Add button may put in the list (ADR-0020)
 
   // ================================================================ pure helpers (tested in node:vm)
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
@@ -118,6 +120,28 @@
   function itemsRow(label, items, more) {
     return { label: label, items: items.map(String), more: (more || []).map(String), alt: [] };
   }
+  // The Add button's data for a Hostnames or A records row (ADR-0020 #1, #2): the row's values that are valid IPs or
+  // domains (NXI.extract.classify, the same rule as the list's store), normalised and deduped; null when none is valid.
+  function addSpec(field, from, items) {
+    const X = NXI.extract;
+    if (!X || typeof X.classify !== 'function' || typeof from !== 'string' || !from) return null;
+    const seen = new Set();
+    const candidates = [];
+    items.forEach(function (v) {
+      const ioc = X.classify(String(v));
+      if (!ioc || !ADDABLE[ioc.type]) return;
+      const k = X.key(ioc);
+      if (seen.has(k)) return;
+      seen.add(k);
+      candidates.push(ioc.value);
+    });
+    return candidates.length ? { field: field, from: from, candidates: candidates } : null;
+  }
+  function withAdd(r, field, from) {
+    const add = addSpec(field, from, r.items);
+    if (add) r.add = add;
+    return r;
+  }
   function compactRows(rows) { return rows.filter(Boolean); }
   function sectionOf(entry, name) {
     const secs = isObj(entry.sections) ? entry.sections : {};
@@ -144,7 +168,8 @@
     };
   }
 
-  function exposureSection(entry) {
+  // from: the card's own IOC value (the provenance an added IOC carries).
+  function exposureSection(entry, from) {
     const sec = sectionOf(entry, 'exposure');
     if (sec.noData) return { rows: [], note: 'No exposure data: InternetDB has no record of this address.', sources: ['Shodan InternetDB'] };
     const cpes = list(sec.cpes);
@@ -152,7 +177,7 @@
       itemsRow('Open ports', list(sec.ports).length ? list(sec.ports) : ['none seen']),
       { label: 'Known CVEs', value: String(finite(sec.vulnCount, 0)), alt: [] },
     ];
-    if (list(sec.hostnames).length) rows.push(itemsRow('Hostnames', list(sec.hostnames)));
+    if (list(sec.hostnames).length) rows.push(withAdd(itemsRow('Hostnames', list(sec.hostnames)), 'Hostnames', from));
     if (list(sec.tags).length) rows.push(itemsRow('Tags', list(sec.tags)));
     if (cpes.length) rows.push(itemsRow('CPEs', cpes.slice(0, CPE_VISIBLE), cpes.slice(CPE_VISIBLE)));
     return { rows: rows, sources: sourcesOf(sec) };
@@ -199,11 +224,11 @@
   const TITLES = { location: 'Location', network: 'Network', exposure: 'Exposure', domain: 'Domain', hash: 'Hash' };
 
   // One card section: { key, title, state, rows, note?, sources, link?, more? (a source still pending) }.
-  function section(entry, name, keyPrefix) {
+  function section(entry, name, keyPrefix, from) {
     const state = stateOf(entry, name);
     const out = { key: (keyPrefix || '') + name, title: TITLES[name], state: state, rows: [], sources: [] };
     if (state !== 'ready') return out;
-    const built = BUILDERS[name](entry);
+    const built = BUILDERS[name](entry, from);
     out.rows = built.rows;
     out.sources = built.sources;
     if (built.note) out.note = built.note;
@@ -213,7 +238,7 @@
     return out;
   }
 
-  function resolvedSection(entry) {
+  function resolvedSection(entry, from) {
     const secs = isObj(entry.sections) ? entry.sections : {};
     const dom = sectionOf(entry, 'domain');
     const src = isObj(entry.sources) ? entry.sources : {};
@@ -225,7 +250,7 @@
       else out.note = dom.nxdomain ? 'No A records (NXDOMAIN).' : 'No A records.';
       return out;
     }
-    out.rows.push(itemsRow(a.length === 1 ? 'A record' : 'A records', a));
+    out.rows.push(withAdd(itemsRow(a.length === 1 ? 'A record' : 'A records', a), 'A records', from));
     out.sources = ['Google DNS'];
     const res = secs.resolved;
     if (!isObj(res)) return out;
@@ -235,7 +260,7 @@
     }
     if (res.skipped) return out;
     out.subtitle = 'First public address: ' + res.ip;
-    out.children = ['location', 'network', 'exposure'].map(function (n) { return section(res, n, 'resolved-'); });
+    out.children = ['location', 'network', 'exposure'].map(function (n) { return section(res, n, 'resolved-', from); });
     return out;
   }
 
@@ -282,9 +307,9 @@
     } else if (e.skipped) {
       model.note = { kind: 'none', text: 'No lookup was made for this value.' };
     } else if (type === 'ipv4' || type === 'ipv6') {
-      model.sections = ['location', 'network', 'exposure'].map(function (n) { return section(e, n); });
+      model.sections = ['location', 'network', 'exposure'].map(function (n) { return section(e, n, '', value); });
     } else if (type === 'domain') {
-      model.sections = [section(e, 'domain'), resolvedSection(e)];
+      model.sections = [section(e, 'domain'), resolvedSection(e, value)];
     } else if (type === 'md5' || type === 'sha1' || type === 'sha256') {
       model.sections = [section(e, 'hash')];
     }
@@ -318,12 +343,72 @@
     return a;
   }
 
+  // ---------------------------------------------------------------- Add button (ADR-0020)
+  // Its state is derived from the list every time (sections re-render progressively), never kept on an old node.
+  function listApi() {
+    const l = NXI.iocList;
+    return l && typeof l.addIocs === 'function' && typeof l.has === 'function' ? l : null;
+  }
+
+  function paintAdd(btn) {
+    const a = btn.nxiAdd;
+    const l = listApi();
+    const missing = a.candidates.filter(function (v) { return !(l && l.has(v)); });
+    const n = missing.length;
+    const noun = function (k) { return a.field === 'Hostnames' ? (k === 1 ? 'hostname' : 'hostnames') : (k === 1 ? 'A record' : 'A records'); };
+    if (!l) {
+      btn.textContent = 'Add';
+      btn.setAttribute('aria-disabled', 'true');
+      btn.setAttribute('aria-label', 'Adding to Extracted IOCs is unavailable');
+    } else if (n === 0) {
+      btn.textContent = 'Added';
+      btn.setAttribute('aria-disabled', 'true'); // stays focusable, so focus is not lost from the dialog
+      btn.setAttribute('aria-label', (a.candidates.length === 1 ? 'The ' + noun(1) + ' is' : 'All ' + a.candidates.length + ' ' + noun(2) + ' are') + ' already in Extracted IOCs');
+      btn.title = 'Already in Extracted IOCs';
+    } else {
+      btn.textContent = n === 1 ? 'Add' : 'Add ' + n;
+      btn.removeAttribute('aria-disabled');
+      btn.setAttribute('aria-label', 'Add ' + n + ' ' + noun(n) + ' to Extracted IOCs');
+      btn.title = 'Add to Extracted IOCs: ' + missing.join(', ');
+    }
+  }
+
+  function onAdd(e) {
+    const btn = e.currentTarget;
+    const l = listApi();
+    if (!l || btn.getAttribute('aria-disabled') === 'true') return;
+    const a = btn.nxiAdd;
+    const res = l.addIocs(a.candidates, { from: a.from, field: a.field });
+    const n = res.added.length;
+    const dup = res.skipped.duplicate;
+    const msg = n
+      ? 'Added ' + n + (n === 1 ? ' IOC' : ' IOCs') + ' from ' + a.from + (dup ? ' (' + dup + ' already listed)' : '')
+      : 'Nothing added: ' + (dup === 1 ? 'it is' : 'they are') + ' already listed';
+    if (typeof l.status === 'function') l.status(msg);
+    refreshAdd(); // also runs from syncList after a re-render; here it covers "nothing added"
+  }
+
+  function addButton(add) {
+    const btn = el('button', 'card-btn card-add');
+    btn.type = 'button';
+    btn.nxiAdd = add;
+    btn.addEventListener('click', onAdd);
+    paintAdd(btn);
+    return btn;
+  }
+
+  function refreshAdd() {
+    if (!state.node) return;
+    Array.prototype.forEach.call(state.node.querySelectorAll('.card-add'), paintAdd);
+  }
+
   function renderRows(dl, rows) {
     rows.forEach(function (r) {
       const dt = el('dt', null, r.label);
       const dd = el('dd');
       if (r.items) {
         dd.appendChild(el('span', 'mono', r.items.join(', ')));
+        if (r.add) dd.appendChild(addButton(r.add));
         if (r.more && r.more.length) {
           const details = el('details', 'more');
           details.appendChild(el('summary', null, r.more.length + ' more'));
@@ -384,7 +469,7 @@
 
   const state = {
     node: null, ioc: null, row: null, anchor: null, side: null, listener: null, parts: null,
-    sections: new Map(), observer: null, openedAt: 0, closedRow: null, closedAt: 0, copyTimer: null,
+    sections: new Map(), observer: null, openedAt: 0, closedRow: null, closedAt: 0, copyTimer: null, heldAt: -Infinity,
   };
   let titleSeq = 0;
 
@@ -567,8 +652,23 @@
   function onScroll(e) {
     if (!state.node) return;
     if (e.target && e.target.nodeType === 1 && state.node.contains(e.target)) return; // scrolling inside the card
-    if (now() - state.openedAt < SCROLL_GRACE_MS) return;
+    if (now() - Math.max(state.openedAt, state.heldAt) < SCROLL_GRACE_MS) return; // opening click, or a list re-render
     close('scroll');
+  }
+
+  // The IOC list is about to re-render under an open card (an Add, a ✕, a memo edit): a scroll event that re-render
+  // causes (the pane's scrollTop clamped) is not the user scrolling, so it does not dismiss (ADR-0020 addendum).
+  function holdScroll() { state.heldAt = now(); }
+
+  // After a list re-render: point the card at the new row node for the same value (Esc focus return and same-row
+  // toggle compare nodes, ADR-0017 #2, #3), or at nothing if the row is gone; refresh the Add buttons' state.
+  function syncList(findRow) {
+    if (!state.node) return;
+    if (state.row && typeof findRow === 'function') {
+      const value = state.row.nxiIoc ? state.row.nxiIoc.value : state.ioc.value;
+      state.row = findRow(value) || null;
+    }
+    refreshAdd();
   }
 
   function onResize() { place(); }
@@ -649,6 +749,8 @@
     current: function () { return state.ioc; },
     refreshMode: refreshMode,
     consumeToggle: consumeToggle,
+    holdScroll: holdScroll,
+    syncList: syncList,
     // Pure helpers (tests).
     positionCard: positionCard,
     buildModel: buildModel,
