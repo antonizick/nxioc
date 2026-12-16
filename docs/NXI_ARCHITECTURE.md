@@ -110,6 +110,14 @@ Every section object (except `resolved`) also has `from` (field → source id) a
 - **Card.** `KEEP_OPEN` adds `.ioc-select, .preamble-pane`.
 - **No network, no storage.** Selection, hover and pane clicks make no request and write nothing (verified with the Network panel, 2026-12-15 17:01 CST).
 
+## IOCs added from the card (Phase 06b, ADR-0020)
+- **Shared rule.** `NXI.extract.classify(value)` turns one standalone value into the IOC object extraction would make (or null) and `NXI.extract.key(ioc)` returns extraction's dedupe key. Both the store and the card model use them, so validation and dedupe have one definition.
+- **Store.** `NXI.app.createAdded()` (pure): `add(candidates, origin)`, `remove`, `clear`, `list`, `count`, `has` (extracted or added), `isAdded`, `merge(extracted)`. Added IOCs carry `ioc.added = { from, field }`. `merge` remembers the extraction's keys, drops added values it now contains (extracted wins) and returns a new result with each group's added rows after its extracted rows (`total` includes them, `added` counts them). In memory only.
+- **List.** `IocList` keeps `extracted` (last extraction) and `result` (merged; Copy all, the selection and the block message read this). `show(extracted)` renders the merge; `addIocs(candidates, origin)` and `removeAdded(value)` re-render without re-extracting; `has(value)`, `rowFor(value)`. `bindMemo` clears the store when the memo is empty or whitespace. `makeRow` gives added rows `is-added`, `data-added-from`, `span.added-marker` (title + off-screen provenance) and `button.added-remove` (`tabIndex -1`). `bindRows` routes a click on `.added-remove` to removal (no copy, no card, no click voice) and Delete/Backspace on a focused added row to removal with focus moved to the next row. Read-only `NXI.added` (`count`, `values`).
+- **Card → list hook.** The card model's items rows for Hostnames (Exposure, also the resolved IP's) and A record(s) get `add: { field, from, candidates }`; `renderRows` adds `button.card-add` (expando `nxiAdd`). `paintAdd` derives `Add` / `Add N` / `Added` (`aria-disabled`) from `NXI.iocList.has` each time; `onAdd` calls `NXI.iocList.addIocs` and reports through `NXI.iocList.status`. `card.js` knows nothing else about the list.
+- **Card stability across re-renders.** `IocList.render` calls `NXI.card.holdScroll()` (scroll events within 150 ms do not dismiss), restores `#iocs.scrollTop`, and finally calls `NXI.card.syncList(findRow)`, which repoints the card's row to the new node for the same value (or null) and repaints Add buttons. `KEEP_OPEN` adds `.added-remove`.
+- **No network, no storage.** Add, ✕, Delete and the re-renders make no request and write nothing (verified with resource timings and the lookup queue's counters, 2026-12-15 18:12 CST).
+
 ## File layout
 ```
 nxioc/
