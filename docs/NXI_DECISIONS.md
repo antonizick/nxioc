@@ -7,7 +7,7 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 | ADR-0001 | 2026-12-15 06:38 CST | Project prefix `NXI` | Accepted | 00 |
 | ADR-0002 | 2026-12-15 06:38 CST | Hash lookups: try CIRCL hashlookup, degrade silently on CORS failure; no proxy | Accepted (observed in Chromium and Brave 2026-12-15 18:54 CST, Phase 07) | 00 |
 | ADR-0003 | 2026-12-15 06:38 CST | Orange buttons = Raw / Defanged / Copy all | Accepted | 00 |
-| ADR-0004 | 2026-12-15 06:38 CST | Private GitHub repo, MIT licence | Accepted | 00 |
+| ADR-0004 | 2026-12-15 06:38 CST | Private GitHub repo, MIT licence | Accepted (private half superseded by ADR-0023, 2026-12-15 20:58 CST) | 00 |
 | ADR-0005 | 2026-12-15 06:38 CST | Third-party notice plus "Live lookups" toggle, default ON | Accepted | 00 |
 | ADR-0006 | 2026-12-15 06:38 CST | Browser QA: Chromium and Brave | Accepted | 00 |
 | ADR-0007 | 2026-12-15 06:38 CST | `file://` delivery with classic scripts, no ES modules, no build | Accepted | 00 |
@@ -26,6 +26,7 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 | ADR-0020 | 2026-12-15 17:58 CST | Add IOCs from the card to the list: one "Add" per Hostnames / A records row, added IOCs in their type group with a distinct non-verdict colour and provenance marker, kept until removed (✕) or the memo is emptied | Accepted (intake; implemented 2026-12-15 18:14 CST, Phase 06b) | 06b |
 | ADR-0021 | 2026-12-15 18:54 CST | Hardening from Phase 07 QA: clip card values and lists, cap tag reasons and response size, stop soft-wrapping a memo over 256 KiB | Accepted | 07 |
 | ADR-0022 | 2026-12-15 19:15 CST | CIDR blocks as an IOC type: card Add on CIDR rows, a "Networks (CIDR)" list group, CIDRs extracted from pasted text, a network-only card (RDAP + RIPEstat), every CIDR shown is added | Accepted (intake; implemented 2026-12-15 19:43 CST, Phase 07a; addendum) | 07a |
+| ADR-0023 | 2026-12-15 20:58 CST | Repository is public from the 1.0.0 release (supersedes the private half of ADR-0004) | Accepted | 08 |
 
 ---
 
@@ -269,3 +270,13 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 - **Finding: IPinfo has range pages only for IPv4 /8, /16 and /24.** `ipinfo.io/ips/8.8.8.0/24`, `8.8.0.0/16`, `8.0.0.0/8` are "IP range details" reports in Chromium 155 and Brave 156; `/13`, `/17`, `/20`, `/21`, `/23`, `/25` and every IPv6 prefix tried answer 404 with the IPinfo home page. So `NXI.links.ipinfo` returns the range page only for those three lengths; otherwise no IPinfo button. VirusTotal: no button for a CIDR; the Reputation block says "No reputation page for ranges; open an address from the range instead". A card with no launch button renders no footer.
 - **Finding: `::/0`.** The extractor rejects a bare `::` in text (R4), but with a prefix it is unambiguous, so `::/len` is accepted as a CIDR (reserved "unspecified": no request).
 
+## ADR-0023: Repository is public from the 1.0.0 release
+**Recorded.** 2026-12-15 20:58 CST (Phase 08, owner question 8, answered by Nick in session: "Make public now")
+**Context.** ADR-0004 chose a private repository with the MIT licence and left public visibility to Phase 08. Before the release the repository was checked with `gh repo view antonizick/nxioc --json visibility,isPrivate` and already reported `PUBLIC` (not changed by Phase 08; by whom or when it was changed is not recorded here). A full-history `gitleaks detect` (74 commits, `.gitleaks.toml`) found no leaks at 20:57 CST, and the tree holds no secrets, personal data or real incident data (CLAUDE.md, spec S6).
+**Options considered.**
+| Option | Pros | Cons |
+|---|---|---|
+| Public (chosen) | Colleagues and the community can use, audit and report issues; MIT licence already applies | History and docs are visible to everyone; the maintainer owns support expectations |
+| Stay private | Nothing exposed | Contradicts Nick's decision; sharing needs invitations or the zip |
+**Decision.** The repository is public. No GitHub *release* was published (that needs its own yes); the tag `v1.0.0` marks 1.0.0.
+**Consequences.** `SECURITY.md` reporting via GitHub private vulnerability reporting still needs enabling in repository settings (Nick). The private half of ADR-0004 no longer holds; the MIT licence stands.

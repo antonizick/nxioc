@@ -17,3 +17,6 @@ scratch/
 
 # DevTools exports may contain IOCs
 *.har
+
+# Release packages (scripts/package.mjs)
+dist/
