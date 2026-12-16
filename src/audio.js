@@ -12,7 +12,7 @@
     click: [['triangle', 700, 380, 0.11, 0.05], ['sine', 2600, 1800, 0.03, 0.025]],
   };
   // Slight pitch per IOC type: IPs as recorded, domains a little higher, hashes a little lower.
-  const PITCH = { ipv4: 1, ipv6: 1, domain: 1.12, md5: 0.89, sha1: 0.89, sha256: 0.89 };
+  const PITCH = { ipv4: 1, ipv6: 1, cidr: 1, domain: 1.12, md5: 0.89, sha1: 0.89, sha256: 0.89 };
 
   let ctx = null;
   let lastHover = -Infinity;

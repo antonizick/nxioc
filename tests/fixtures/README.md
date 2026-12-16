@@ -13,6 +13,10 @@ Real responses captured with `curl -sSL -H 'Origin: null'` from the reference ma
 | `rdap-domain-denic.de.json` | `https://rdap.org/domain/denic.de` | 404 | `.de` has no RDAP service in the IANA bootstrap: "No RDAP service is available for this resource" |
 | `ripe-prefix-{8.8.8.8,193.0.6.139,1.1.1.1}.json` | `https://stat.ripe.net/data/prefix-overview/data.json?resource={ip}` | 200 | ASN + holder + announced prefix |
 | `ripe-rir-{8.8.8.8,193.0.6.139,1.1.1.1}.json` | `https://stat.ripe.net/data/rir/data.json?resource={ip}&lod=2` | 200 | `lod=2` adds `status` (allocation), `country`, `registration`; `lod=1` (the spec's URL) returns only the RIR name (ADR-0015) |
+| `rdap-ip-8.8.8.0-24.json` | `https://rdap.org/ip/8.8.8.0/24` | 302 → 200 | Phase 07a, 2026-12-15 19:35 CST: a **prefix** query (literal `/`; `%2F` answers **400**). ARIN `NET-8-8-8-0-2`, same shape as an address response |
+| `ripe-{prefix,rir}-8.8.8.0-24.json` | `…/prefix-overview/data.json?resource=8.8.8.0/24`, `…/rir/data.json?resource=8.8.8.0/24&lod=2` | 200 | Phase 07a, 19:35 CST: `resource` `8.8.8.0/24`, AS15169; RIR ARIN, `ALLOCATED`, US |
+| `rdap-ip-172.66.147.243.json` | `https://rdap.arin.net/registry/ip/172.66.147.243` | 200 | Phase 07a, 19:36 CST: Cloudflare (one of example.com's A records). Fetched from ARIN directly because rdap.org timed out at that moment; it is the body rdap.org redirects to. CIDR `172.64.0.0/13` |
+| `ripe-prefix-172.66.147.243.json` | `…/prefix-overview/data.json?resource=172.66.147.243` | 200 | Phase 07a, 19:36 CST: announced prefix `172.66.144.0/20`, AS13335, so RDAP and RIPEstat **disagree** (the CIDR row's alternative) |
 | `internetdb-8.8.8.8.json` | `https://internetdb.shodan.io/8.8.8.8` | 200 | tags `["pqc"]` |
 | `internetdb-tor.json` | `https://internetdb.shodan.io/171.25.193.25` | 200 | DFRI Tor exit relay (from the Tor Project's public bulk exit list); tags `["pqc","tor","self-signed"]` |
 | `internetdb-404.json` | `https://internetdb.shodan.io/192.0.2.1` | 404 | `{"detail":"No information available"}` (valid "no data", R9) |

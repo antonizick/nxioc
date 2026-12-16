@@ -39,4 +39,5 @@ CHANGELOG, README (version and download), `docs/NXI_FINAL-REPORT.md`, plan Defin
 
 ## Phase 07a note (planned 2026-12-15 19:16 CST)
 - Phase 07a adds **CIDR blocks** as an IOC type (ADR-0022): include it in the final report's "what was built" and deviations (VirusTotal has no page for ranges, so CIDR cards have no VT button unless 07a found one; the Definition of done's VT line carries that exception). The sample gains `198.51.100.0/24`, so the golden list is 26 IOCs.
+- *(Phase 07a outcome, recorded at its close-out.)* No VirusTotal page exists for a range, so CIDR cards never have a VT button; IPinfo has range reports only for IPv4 `/8`, `/16` and `/24`, so only those get an IPinfo button and every other range (all IPv6) has no launch button (spec §4.12 H6, ADR-0022 addendum, `docs/NXI_QA.md` §11). Tests: 112 at the end of 07a (`tests/cidr.test.mjs` added). `scripts/qa_browser.mjs` has a `cidr` scenario for re-checking before release.
 

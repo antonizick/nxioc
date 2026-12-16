@@ -22,7 +22,7 @@ test('NXI.TLDS is a populated Set of lower-case TLDs (Phase 03 snapshot)', () =>
 test('extract returns the documented shape', () => {
   const NXI = loadNXI(['tlds.js', 'extract.js']);
   const out = JSON.parse(JSON.stringify(NXI.extract.extract('8.8.8.8')));
-  assert.deepEqual(out, { ips: [{ value: '8.8.8.8', type: 'ipv4' }], domains: [], hashes: [], total: 1, truncated: false });
+  assert.deepEqual(out, { ips: [{ value: '8.8.8.8', type: 'ipv4' }], cidrs: [], domains: [], hashes: [], total: 1, truncated: false });
 });
 
 test('app.js loads without a DOM and exposes the clipboard helpers', () => {

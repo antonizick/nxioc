@@ -234,6 +234,16 @@
 
   // ---------------------------------------------------------------- source table (URL templates per spec §2.1)
   function enc(v) { return NXI.links && NXI.links.encodeSegment ? NXI.links.encodeSegment(v) : encodeURIComponent(v).replace(/%3A/gi, ':'); }
+  // A source URL's resource for an IP or a CIDR. A CIDR is queried as its normalised network (203.0.113.45/24 ->
+  // 203.0.113.0/24) with a literal "/": rdap.org answers 400 to %2F (§4.12, as ADR-0015 for ":"). The address part is
+  // encoded as usual and "/<digits>" comes from the validated value, so nothing else can reach the URL unencoded.
+  function resource(v, type) {
+    if (type !== 'cidr') return enc(v);
+    const X = NXI.extract;
+    const net = X && typeof X.cidrNetwork === 'function' ? X.cidrNetwork(v) : null;
+    const m = /^(.+)\/(\d{1,3})$/.exec(net || '');
+    return m ? enc(m[1]) + '/' + m[2] : enc(v);
+  }
   function is2xx(s) { return s >= 200 && s < 300; }
   const UNAVAILABLE = { state: 'unavailable' };
   function plain(fields) { return fields ? { state: 'ok', fields: fields } : UNAVAILABLE; }
@@ -252,16 +262,17 @@
     };
   }
   const IP = ['ipv4', 'ipv6'];
+  const IP_NET = ['ipv4', 'ipv6', 'cidr']; // registry sources also answer for a prefix; InternetDB and ipinfo do not
   const HASHES = ['md5', 'sha1', 'sha256'];
   const SOURCES = [
-    { id: 'rdap-ip', label: 'RDAP (rdap.org)', appliesTo: IP,
-      url: function (v) { return 'https://rdap.org/ip/' + enc(v); },
+    { id: 'rdap-ip', label: 'RDAP (rdap.org)', appliesTo: IP_NET,
+      url: function (v, type) { return 'https://rdap.org/ip/' + resource(v, type); },
       parse: function (json, status) { return is2xx(status) ? plain(normalize.rdapIp(json)) : UNAVAILABLE; } },
-    { id: 'ripe-prefix', label: 'RIPEstat prefix overview', appliesTo: IP,
-      url: function (v) { return 'https://stat.ripe.net/data/prefix-overview/data.json?resource=' + enc(v); },
+    { id: 'ripe-prefix', label: 'RIPEstat prefix overview', appliesTo: IP_NET,
+      url: function (v, type) { return 'https://stat.ripe.net/data/prefix-overview/data.json?resource=' + resource(v, type); },
       parse: function (json, status) { return is2xx(status) ? plain(normalize.ripePrefix(json)) : UNAVAILABLE; } },
-    { id: 'ripe-rir', label: 'RIPEstat RIR', appliesTo: IP,
-      url: function (v) { return 'https://stat.ripe.net/data/rir/data.json?resource=' + enc(v) + '&lod=2'; }, // lod=2: ADR-0015
+    { id: 'ripe-rir', label: 'RIPEstat RIR', appliesTo: IP_NET,
+      url: function (v, type) { return 'https://stat.ripe.net/data/rir/data.json?resource=' + resource(v, type) + '&lod=2'; }, // lod=2: ADR-0015
       parse: function (json, status) { return is2xx(status) ? plain(normalize.ripeRir(json)) : UNAVAILABLE; } },
     { id: 'internetdb', label: 'Shodan InternetDB', appliesTo: IP,
       url: function (v) { return 'https://internetdb.shodan.io/' + enc(v); },
@@ -472,6 +483,13 @@
     return typeof c === 'function' ? c(value) : undefined;
   }
 
+  // A CIDR value as NXI.extract classifies it ({ value, type: 'cidr', reserved? }), or null.
+  function cidrInfo(value) {
+    const X = NXI.extract;
+    const c = X && typeof X.classify === 'function' ? X.classify(value) : null;
+    return c && c.type === 'cidr' ? c : null;
+  }
+
   function applyResult(rec, src, result) {
     let out = UNAVAILABLE;
     if (result && result.ok) {
@@ -515,6 +533,7 @@
   const VALID = {
     ipv4: /^\d{1,3}(?:\.\d{1,3}){3}$/,
     ipv6: /^[0-9a-f:.]{2,45}$/i,
+    cidr: /^[0-9a-f:.]{2,45}\/(?:0|[1-9][0-9]{0,2})$/i, // plus NXI.extract.classify below (lengths, address)
     domain: /^(?=.{1,253}$)[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i,
     md5: /^[0-9a-f]{32}$/i,
     sha1: /^[0-9a-f]{40}$/i,
@@ -533,8 +552,11 @@
       const value = ioc && typeof ioc.value === 'string' ? ioc.value : '';
       const re = ioc && VALID[ioc.type];
       if (!re || !re.test(value)) return deliver(skipped(ioc, 'invalid'), onUpdate);
+      const net = ioc.type === 'cidr' ? cidrInfo(value) : null;
+      if (ioc.type === 'cidr' && !net) return deliver(skipped(ioc, 'invalid'), onUpdate);
       if (o.live === false) return deliver(skipped(ioc, 'live-off'), onUpdate);
       if ((ioc.type === 'ipv4' || ioc.type === 'ipv6') && (ioc.reserved || classify(value))) return deliver(skipped(ioc, 'reserved'), onUpdate);
+      if (net && (ioc.reserved || net.reserved)) return deliver(skipped(ioc, 'reserved'), onUpdate); // R6 for ranges
       let rec = records.get(value);
       if (!rec) rec = createRecord({ value: value, type: ioc.type });
       if (rec.entry.status !== 'done' && typeof onUpdate === 'function') rec.listeners.add(onUpdate);
