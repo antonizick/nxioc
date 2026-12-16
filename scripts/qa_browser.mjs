@@ -1,0 +1,418 @@
+// NXI qa_browser.mjs: Phase 07 browser QA over file:// in headless Chromium or Brave, driven over the DevTools protocol.
+// Dev-time only (the matrix scenario makes live lookups); zero dependencies; prints JSON. Not run in CI.
+//
+// Usage: node scripts/qa_browser.mjs <chromium|brave|/path/to/binary> <scenario> [options]
+//   matrix  [--iocs a,b,c]   sample pasted; per IOC: click, Network requests (URL, status, CORS, time, rendered),
+//                            sequential check, reopen from cache (0 requests), launch-link hrefs
+//   links   --iocs a,b       open each IOC's launch links in a new tab; final URL and title after 10 s
+//   static                   no request on load, paste, toggles, selection, Copy all; CSP blocks inline script,
+//                            inline handlers and remote scripts (scratch copy of index.html)
+//   perf    [--wrap off] [--root dir]  2 MiB paste: time to list rendered, long tasks (frames forced by the canvas)
+//   hostile                  stubbed fetch returns hostile JSON; the card must render inert, clipped text
+//   a11y                     reduced-motion and 200 % zoom emulation checks
+import { spawn } from 'node:child_process';
+import { mkdtemp, readFile, writeFile, rm, cp, mkdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const BINARIES = { chromium: '/usr/bin/chromium', brave: '/usr/bin/brave' };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------------------------------------------------------------- browser + CDP session
+async function launch(bin) {
+  const profile = await mkdtemp(join(tmpdir(), 'nxi-qa-'));
+  const proc = spawn(bin, [
+    '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run',
+    '--no-default-browser-check', '--window-size=1400,900', '--disable-gpu', 'about:blank',
+  ], { stdio: ['ignore', 'ignore', 'ignore'] });
+  const portFile = join(profile, 'DevToolsActivePort');
+  for (let i = 0; i < 100 && !existsSync(portFile); i++) await sleep(100);
+  const port = (await readFile(portFile, 'utf8')).split('\n')[0];
+  const version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
+  const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+  const page = targets.find((t) => t.type === 'page');
+  const cdp = await connect(page.webSocketDebuggerUrl);
+  return {
+    cdp, port, version,
+    async close() { cdp.close(); proc.kill(); await sleep(300); await rm(profile, { recursive: true, force: true }); },
+  };
+}
+
+function connect(url) {
+  return new Promise((ok, fail) => {
+    const ws = new WebSocket(url);
+    let id = 0;
+    const pending = new Map();
+    const handlers = new Map();
+    ws.onmessage = (m) => {
+      const msg = JSON.parse(m.data);
+      if (msg.id && pending.has(msg.id)) {
+        const p = pending.get(msg.id); pending.delete(msg.id);
+        msg.error ? p.fail(new Error(msg.error.message)) : p.ok(msg.result);
+      } else if (msg.method) (handlers.get(msg.method) || []).forEach((fn) => fn(msg.params));
+    };
+    ws.onerror = fail;
+    ws.onopen = () => ok({
+      send(method, params = {}) { return new Promise((o, f) => { pending.set(++id, { ok: o, fail: f }); ws.send(JSON.stringify({ id, method, params })); }); },
+      on(method, fn) { if (!handlers.has(method)) handlers.set(method, []); handlers.get(method).push(fn); },
+      close() { ws.close(); },
+    });
+  });
+}
+
+async function evaluate(cdp, expression) {
+  const r = await cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true });
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+  return r.result.value;
+}
+
+// Every network request the page makes (file:// loads excluded), with redirects, status, ACAO and failures.
+function recordNetwork(cdp) {
+  const reqs = new Map();
+  const order = [];
+  cdp.on('Network.requestWillBeSent', (p) => {
+    if (p.request.url.startsWith('file:') || p.request.url.startsWith('data:')) return;
+    let r = reqs.get(p.requestId);
+    if (!r) { r = { id: p.requestId, url: p.request.url, start: p.timestamp, wall: p.wallTime, hops: [] }; reqs.set(p.requestId, r); order.push(r); }
+    if (p.redirectResponse) r.hops.push({ url: r.hops.length ? r.hops[r.hops.length - 1].to : r.url, status: p.redirectResponse.status, to: p.request.url });
+    r.finalUrl = p.request.url;
+  });
+  cdp.on('Network.responseReceived', (p) => {
+    const r = reqs.get(p.requestId); if (!r) return;
+    const h = Object.fromEntries(Object.entries(p.response.headers).map(([k, v]) => [k.toLowerCase(), v]));
+    r.status = p.response.status; r.acao = h['access-control-allow-origin'] ?? null; r.contentType = h['content-type'] ?? null;
+  });
+  cdp.on('Network.loadingFinished', (p) => { const r = reqs.get(p.requestId); if (r) { r.end = p.timestamp; r.bytes = p.encodedDataLength; } });
+  cdp.on('Network.loadingFailed', (p) => {
+    const r = reqs.get(p.requestId); if (!r) return;
+    r.end = p.timestamp; r.failed = p.errorText; r.cors = p.corsErrorStatus?.corsError ?? null; r.blocked = p.blockedReason ?? null;
+  });
+  return { all: () => order.slice(), since: (n) => order.slice(n), get count() { return order.length; } };
+}
+
+function consoleLog(cdp) {
+  const out = [];
+  cdp.on('Runtime.consoleAPICalled', (p) => out.push({ kind: 'console.' + p.type, text: p.args.map((a) => a.value ?? a.description).join(' ') }));
+  cdp.on('Runtime.exceptionThrown', (p) => out.push({ kind: 'exception', text: p.exceptionDetails.exception?.description || p.exceptionDetails.text }));
+  cdp.on('Log.entryAdded', (p) => out.push({ kind: 'log.' + p.entry.source + '.' + p.entry.level, text: p.entry.text, url: p.entry.url }));
+  return out;
+}
+
+async function openApp(cdp, file = join(ROOT, 'index.html')) {
+  await cdp.send('Page.enable');
+  await cdp.send('Network.enable');
+  await cdp.send('Runtime.enable');
+  await cdp.send('Log.enable');
+  const loaded = new Promise((r) => cdp.on('Page.loadEventFired', r));
+  await cdp.send('Page.navigate', { url: pathToFileURL(file).href });
+  await loaded;
+  await sleep(500);
+}
+
+async function paste(cdp, text) {
+  await evaluate(cdp, `(() => { const m = document.getElementById('memo'); m.focus(); m.value = ${JSON.stringify(text)};
+    m.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await sleep(600);
+}
+
+// A real mouse click (trusted event, user gesture) on the row of `value`; returns false if the row is not listed.
+async function clickRow(cdp, value) {
+  const pt = await evaluate(cdp, `(() => { const r = NXI.iocList.rowFor(${JSON.stringify(value)}); if (!r) return null;
+    r.scrollIntoView({ block: 'center' }); const b = r.querySelector('.ioc-value').getBoundingClientRect();
+    return { x: b.left + Math.min(40, b.width / 2), y: b.top + b.height / 2 }; })()`);
+  if (!pt) return false;
+  await sleep(200);
+  for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
+    await cdp.send('Input.dispatchMouseEvent', { type, x: pt.x, y: pt.y, button: 'left', clickCount: type === 'mouseMoved' ? 0 : 1 });
+  }
+  return true;
+}
+
+async function key(cdp, k) {
+  const codes = { Escape: 27, Enter: 13, Tab: 9, ' ': 32 };
+  for (const type of ['keyDown', 'keyUp']) await cdp.send('Input.dispatchKeyEvent', { type, key: k, code: k === ' ' ? 'Space' : k, windowsVirtualKeyCode: codes[k] });
+}
+
+async function waitIdle(cdp, timeoutMs = 45000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    const s = await evaluate(cdp, `(() => { const s = NXI.lookup._stats(); const c = document.querySelector('#card-root .card');
+      return { idle: s.queued === 0 && s.inFlight === 0, loading: c ? c.querySelectorAll('[data-state="loading"], .skeleton').length : 0 }; })()`);
+    if (s.idle && s.loading === 0) return Date.now() - t0;
+    await sleep(250);
+  }
+  return null;
+}
+
+// Which source a URL belongs to (spec §2.1 templates).
+function sourceOf(url) {
+  if (/rdap\.org\/ip\//.test(url)) return 'rdap-ip';
+  if (/rdap\.org\/domain\//.test(url)) return 'rdap-domain';
+  if (/prefix-overview/.test(url)) return 'ripe-prefix';
+  if (/stat\.ripe\.net\/data\/rir/.test(url)) return 'ripe-rir';
+  if (/internetdb\.shodan\.io/.test(url)) return 'internetdb';
+  if (/ipinfo\.io/.test(url)) return 'ipinfo';
+  if (/dns\.google.*type=A$/.test(url)) return 'dns-a';
+  if (/dns\.google.*type=MX/.test(url)) return 'dns-mx';
+  if (/dns\.google.*type=NS/.test(url)) return 'dns-ns';
+  if (/hashlookup\.circl\.lu/.test(url)) return 'hashlookup';
+  return 'other';
+}
+
+// ---------------------------------------------------------------- scenarios
+const DEFAULT_IOCS = ['8.8.8.8', '10.20.30.40', '2001:4860:4860::8888', 'example.com',
+  'd41d8cd98f00b204e9800998ecf8427e', 'da39a3ee5e6b4b0d3255bfef95601890afd80709',
+  'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', '171.25.193.25'];
+
+async function matrix(b, opts) {
+  const { cdp } = b;
+  const net = recordNetwork(cdp);
+  const logs = consoleLog(cdp);
+  await openApp(cdp);
+  const onLoad = net.count;
+  await paste(cdp, await readFile(join(ROOT, 'samples/NXI_mixed-sample.txt'), 'utf8'));
+  const list = await evaluate(cdp, `({ rows: document.querySelectorAll('#iocs li.ioc').length, count: document.getElementById('iocs').dataset.count })`);
+  const afterPaste = net.count;
+  const results = [];
+  for (const value of opts.iocs || DEFAULT_IOCS) {
+    const mark = net.count;
+    const clickedAt = Date.now();
+    if (!(await clickRow(cdp, value))) { results.push({ value, error: 'row not listed' }); continue; }
+    const waited = await waitIdle(cdp);
+    await sleep(300);
+    const card = await evaluate(cdp, `(() => {
+      const c = document.querySelector('#card-root .card'); if (!c) return null;
+      const ioc = NXI.card.current(); let entry = null; const fn = (e) => { entry = e; };
+      NXI.lookup.run(ioc, fn, { live: true }); NXI.lookup.unsubscribe(ioc.value, fn);
+      const flat = (e) => e ? Object.assign({}, e.sources, e.sections && e.sections.resolved && e.sections.resolved.sources ? Object.fromEntries(Object.entries(e.sections.resolved.sources).map(([k, v]) => ['resolved:' + k, v])) : {}) : {};
+      return {
+        title: c.querySelector('.card-value').textContent,
+        indicators: c.querySelector('.indicators').dataset.level + ' / ' + c.querySelector('.indicators-reasons').textContent,
+        note: c.querySelector('.card-main-note').hidden ? null : c.querySelector('.card-main-note').textContent,
+        sections: [...c.querySelectorAll('.card-section')].map((s) => ({ key: s.dataset.section, state: s.dataset.state,
+          rows: [...s.querySelectorAll(':scope > dl > dt')].map((dt) => dt.textContent + ': ' + dt.nextElementSibling.textContent.slice(0, 80)) })),
+        sources: flat(entry),
+        links: [...c.querySelectorAll('a.launch')].map((a) => ({ text: a.textContent, href: a.href, target: a.target, rel: a.rel })),
+      };
+    })()`);
+    const reqs = net.since(mark).map((r) => ({
+      source: sourceOf(r.url), url: r.url, hops: r.hops, status: r.status ?? null, acao: r.acao ?? null,
+      failed: r.failed ?? null, cors: r.cors ?? null, blocked: r.blocked ?? null,
+      ms: r.end ? Math.round((r.end - r.start) * 1000) : null, start: r.start, end: r.end,
+    }));
+    let overlaps = 0;
+    for (let i = 1; i < reqs.length; i++) if (reqs[i - 1].end && reqs[i].start < reqs[i - 1].end - 0.001) overlaps++;
+    // Reopen: Esc, click again; a cached entry makes zero requests.
+    await key(cdp, 'Escape');
+    await sleep(300);
+    const mark2 = net.count;
+    await clickRow(cdp, value);
+    await sleep(1500);
+    const reopen = net.count - mark2;
+    const reopenTitle = await evaluate(cdp, `(document.querySelector('#card-root .card .card-value') || {}).textContent || null`);
+    await key(cdp, 'Escape');
+    await sleep(300);
+    results.push({
+      value, waitedMs: waited, totalMs: Date.now() - clickedAt, card,
+      requests: reqs.map(({ start, end, ...r }) => r), overlaps, reopenRequests: reopen, reopenTitle,
+    });
+  }
+  return {
+    requestsOnLoad: onLoad, requestsDuringPaste: afterPaste - onLoad, list, results,
+    stats: await evaluate(cdp, 'NXI.lookup._stats()'),
+    console: logs.filter((l) => !/favicon/.test(l.url || '')),
+  };
+}
+
+async function links(b, opts) {
+  const { cdp } = b;
+  await openApp(cdp);
+  const out = [];
+  for (const value of opts.iocs) {
+    const ioc = await evaluate(cdp, `NXI.extract.classify(${JSON.stringify(value)})`);
+    const hrefs = await evaluate(cdp, `(() => { const i = NXI.extract.classify(${JSON.stringify(value)}); return [NXI.links.vt(i), NXI.links.ipinfo(i)].filter(Boolean); })()`);
+    for (const href of hrefs) {
+      const t = await cdp.send('Target.createTarget', { url: href });
+      await sleep(10000);
+      const targets = await (await fetch(`http://127.0.0.1:${b.port}/json/list`)).json();
+      const tab = targets.find((x) => x.id === t.targetId);
+      out.push({ value, type: ioc && ioc.type, href, finalUrl: tab && tab.url, title: tab && tab.title });
+      await cdp.send('Target.closeTarget', { targetId: t.targetId });
+    }
+  }
+  return out;
+}
+
+async function staticChecks(b) {
+  const { cdp } = b;
+  const net = recordNetwork(cdp);
+  const logs = consoleLog(cdp);
+  await openApp(cdp);
+  await sleep(1500);
+  const steps = { load: net.count };
+  await paste(cdp, await readFile(join(ROOT, 'samples/NXI_mixed-sample.txt'), 'utf8'));
+  steps.paste = net.count;
+  await evaluate(cdp, `(async () => {
+    for (const id of ['btn-defanged', 'btn-raw', 'toggle-theme', 'toggle-theme', 'btn-copy', 'toggle-sound', 'toggle-sound']) document.getElementById(id).click();
+    const boxes = document.querySelectorAll('#iocs .ioc-select'); boxes[0].click(); boxes[3].click();
+    document.getElementById('preamble').dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
+    document.getElementById('preamble').click();
+    await new Promise((r) => setTimeout(r, 1500));
+  })()`);
+  steps.interactions = net.count;
+  const storage = await evaluate(cdp, `Object.keys(localStorage).map((k) => k + '=' + localStorage.getItem(k))`);
+
+  // CSP: a scratch copy of the app with an inline script, an inline handler and a remote script must block all three.
+  const dir = await mkdtemp(join(tmpdir(), 'nxi-csp-'));
+  await cp(join(ROOT, 'src'), join(dir, 'src'), { recursive: true });
+  const html = (await readFile(join(ROOT, 'index.html'), 'utf8')).replace('</body>',
+    '<script>window.__inline = 1;</script><img src="nope.png" onerror="window.__handler = 1">' +
+    '<script src="https://example.com/x.js"></script><div id="h"></div></body>');
+  await writeFile(join(dir, 'index.html'), html);
+  const b2 = await launch(b.bin);
+  const net2 = recordNetwork(b2.cdp);
+  const logs2 = consoleLog(b2.cdp);
+  await b2.cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__violations = [];
+    document.addEventListener('securitypolicyviolation', (e) => window.__violations.push(e.violatedDirective + ' ' + (e.blockedURI || 'inline')));` });
+  await openApp(b2.cdp, join(dir, 'index.html'));
+  await sleep(800);
+  const csp = await evaluate(b2.cdp, `({ inline: window.__inline === 1, handler: window.__handler === 1, appLoaded: !!(window.NXI && NXI.app),
+    violations: window.__violations })`);
+  csp.remoteRequests = net2.all().map((r) => ({ url: r.url, blocked: r.blocked, failed: r.failed }));
+  csp.console = logs2.map((l) => l.kind + ': ' + l.text.slice(0, 160));
+  await b2.close();
+  await rm(dir, { recursive: true, force: true });
+  return { requests: steps, requestList: net.all().map((r) => r.url), storage, console: logs, csp };
+}
+
+function twoMiB() {
+  const SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+  const words = 'the attacker used readme.md version 1.2.3.4.5 at 12:30:45 then beaconed to'.split(' ');
+  const parts = []; let len = 0; let k = 0;
+  while (len < 2 * 1024 * 1024) {
+    k++;
+    const w = k % 25 === 0 ? `203.0.113.${k % 256}` : k % 40 === 0 ? `host${k % 3000}[.]example[.]com` : k % 200 === 0 ? SHA256 : words[k % words.length];
+    parts.push(w); len += w.length + 1;
+  }
+  return parts.join(' ');
+}
+
+async function perf(b, opts) {
+  const { cdp } = b;
+  await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__long = [];
+    new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__long.push(Math.round(e.duration)))).observe({ type: 'longtask', buffered: true });` });
+  await openApp(cdp, join(opts.root || ROOT, 'index.html'));
+  if (opts.wrap) await evaluate(cdp, `document.getElementById('memo').setAttribute('wrap', ${JSON.stringify(opts.wrap)})`);
+  const text = twoMiB();
+  await evaluate(cdp, `window.__text = ${JSON.stringify(text)}; true`);
+  const runs = [];
+  for (let i = 0; i < 3; i++) {
+    await evaluate(cdp, `(() => { const m = document.getElementById('memo'); m.value = ''; m.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await sleep(800);
+    const r = await evaluate(cdp, `new Promise((done) => {
+      window.__long = []; const pane = document.getElementById('iocs'); const m = document.getElementById('memo');
+      const t0 = performance.now(); m.value = window.__text; m.dispatchEvent(new Event('input', { bubbles: true }));
+      const obs = new MutationObserver(() => { if (pane.dataset.count !== '0') { obs.disconnect();
+        const tList = performance.now() - t0;
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => done({ listMs: Math.round(tList),
+          paintedMs: Math.round(performance.now() - t0), count: pane.dataset.count, rows: pane.querySelectorAll('li.ioc').length,
+          longTasks: window.__long.slice() }), 200))); } });
+      obs.observe(pane, { attributes: true, attributeFilter: ['data-count'] });
+    })`);
+    runs.push(r);
+  }
+  const inPage = await evaluate(cdp, `(() => { const t = []; for (let i = 0; i < 5; i++) { const a = performance.now(); NXI.extract.extract(window.__text); t.push(Math.round(performance.now() - a)); } return t; })()`);
+  return { wrap: opts.wrap || '(default soft)', bytes: text.length, runs, extractInPageMs: inPage, debounceMs: 150 };
+}
+
+// Hostile API responses through a stubbed fetch (no network): HTML in RDAP vcards, very long strings, 10,000 ports.
+async function hostile(b) {
+  const { cdp } = b;
+  const logs = consoleLog(cdp);
+  const long = 'A'.repeat(5000);
+  const html = '<img src=x onerror="window.__pwned=1"><script>window.__pwned=2</script>';
+  const routes = {
+    'rdap.org/ip': { objectClassName: 'ip network', handle: html, name: long, startAddress: '8.8.8.0', endAddress: '8.8.8.255', type: html, country: 'US',
+      entities: [{ roles: ['registrant'], vcardArray: ['vcard', [['fn', {}, 'text', html + long], ['kind', {}, 'text', 'org']]] }] },
+    'prefix-overview': { data: { resource: '8.8.8.0/24', asns: [{ asn: 15169, holder: html }] } },
+    'data/rir': { data: { rirs: [{ rir: html, status: long, country: 'US' }] } },
+    internetdb: { ip: '8.8.8.8', ports: Array.from({ length: 10000 }, (_, i) => i + 1), hostnames: [html, long + '.example.com', 'dns.google'],
+      cpes: Array.from({ length: 300 }, (_, i) => 'cpe:/a:' + html + i), tags: Array.from({ length: 50 }, (_, i) => 'tag' + i + html), vulns: ['CVE-0000-0000'] },
+    'ipinfo.io': { city: html, region: long, country: 'US', org: 'AS15169 ' + html },
+  };
+  // Response bodies as JSON text; the RDAP one carries a "__proto__" key (prototype-pollution probe).
+  const bodies = Object.fromEntries(Object.entries(routes).map(([k, v]) => [k, JSON.stringify(v)]));
+  bodies['rdap.org/ip'] = bodies['rdap.org/ip'].replace(/^\{/, '{"__proto__":{"polluted":"yes"},"constructor":{"prototype":{"polluted":"yes"}},');
+  await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__routes = ${JSON.stringify(bodies)};
+    window.fetch = (url) => { const k = Object.keys(window.__routes).find((x) => String(url).includes(x));
+      return Promise.resolve(new Response(k ? window.__routes[k] : '{}', { status: k ? 200 : 404, headers: { 'content-type': 'application/json' } })); };` });
+  await openApp(cdp);
+  await paste(cdp, 'Hostile: 8.8.8.8 and <img src=x onerror="window.__pwned=3">evil.example.net<script>window.__pwned=4</script> ' + html);
+  const t0 = Date.now();
+  await clickRow(cdp, '8.8.8.8');
+  await waitIdle(cdp, 20000);
+  const renderMs = Date.now() - t0;
+  const r = await evaluate(cdp, `(() => { const c = document.querySelector('#card-root .card');
+    const texts = [...c.querySelectorAll('dd')].map((d) => d.textContent.length);
+    return { pwned: window.__pwned || null, polluted: ({}).polluted || null, imgs: document.querySelectorAll('img').length,
+      scripts: document.querySelectorAll('script:not([src])').length, rows: [...document.querySelectorAll('#iocs li.ioc')].map((l) => l.nxiIoc.value),
+      longestDd: Math.max(...texts), cardScrollHeight: c.scrollHeight, cardHeight: c.offsetHeight, cardWidth: c.offsetWidth,
+      indicators: c.querySelector('.indicators-reasons').textContent,
+      htmlShownAsText: c.textContent.includes('<img src=x'),
+      sections: [...c.querySelectorAll('.card-section')].map((s) => s.dataset.section + ':' + s.dataset.state),
+      ports: (() => { const dt = [...c.querySelectorAll('dt')].find((d) => d.textContent === 'Open ports'); return dt ? dt.nextElementSibling.textContent.slice(0, 120) + ' … [' + dt.nextElementSibling.textContent.length + ' chars]' : null; })(),
+      tallest: [...c.querySelectorAll('dd, .card-section > p')].map((d) => [Math.round(d.getBoundingClientRect().height), (d.previousElementSibling || {}).textContent || d.className, d.textContent.length])
+        .sort((x, y) => y[0] - x[0]).slice(0, 6),
+      addButtons: [...c.querySelectorAll('.card-add')].map((x) => x.textContent + ' | ' + x.title.slice(0, 100)) }; })()`);
+  return { renderMs, ...r, console: logs.filter((l) => !/favicon/.test(l.url || '')) };
+}
+
+async function a11y(b) {
+  const { cdp } = b;
+  await openApp(cdp);
+  await paste(cdp, await readFile(join(ROOT, 'samples/NXI_mixed-sample.txt'), 'utf8'));
+  const out = {};
+  await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await sleep(500);
+  await clickRow(cdp, '10.20.30.40');
+  await sleep(400);
+  out.reducedMotion = await evaluate(cdp, `(() => { const c = document.querySelector('#card-root .card'); const cs = c && getComputedStyle(c);
+    const fx = document.getElementById('bg-fx'); return { cardAnimation: cs && cs.animationName, cardTransition: cs && cs.transitionDuration,
+    canvasDisplay: getComputedStyle(fx).display, canvasVisibility: getComputedStyle(fx).visibility,
+    rowTransition: getComputedStyle(document.querySelector('#iocs li.ioc')).transitionDuration }; })()`);
+  await key(cdp, 'Escape');
+  await cdp.send('Emulation.setEmulatedMedia', { features: [] });
+  // 200 % zoom on a 1400 px window = a 700 px CSS viewport.
+  for (const [w, h, label] of [[700, 450, 'zoom200'], [1400, 900, 'zoom100']]) {
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 2, mobile: false });
+    await sleep(500);
+    out[label] = await evaluate(cdp, `(() => { const d = document.documentElement; const vis = (id) => { const r = document.getElementById(id).getBoundingClientRect(); return r.width > 0 && r.right <= d.clientWidth + 1; };
+      return { horizontalScroll: d.scrollWidth > d.clientWidth, memo: vis('memo'), preamble: vis('preamble'), list: vis('iocs'), copy: vis('btn-copy'), live: vis('toggle-live'),
+        gridColumns: getComputedStyle(document.querySelector('.layout')).gridTemplateColumns }; })()`);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- main
+const [which, scenario = 'matrix', ...rest] = process.argv.slice(2);
+const bin = BINARIES[which] || which;
+if (!bin || !existsSync(bin)) { console.error('usage: node scripts/qa_browser.mjs <chromium|brave|path> <matrix|links|static|perf|hostile|a11y> [--iocs a,b] [--wrap off]'); process.exit(2); }
+const opts = {};
+for (let i = 0; i < rest.length; i += 2) {
+  if (rest[i] === '--iocs') opts.iocs = rest[i + 1].split(',');
+  if (rest[i] === '--wrap') opts.wrap = rest[i + 1];
+  if (rest[i] === '--root') opts.root = resolve(rest[i + 1]); // perf: measure another checkout (e.g. main, as a baseline)
+}
+const SCENARIOS = { matrix, links, static: staticChecks, perf, hostile, a11y };
+const b = await launch(bin);
+b.bin = bin;
+try {
+  const started = new Date();
+  const result = await SCENARIOS[scenario](b, opts);
+  console.log(JSON.stringify({ browser: b.version.Browser, userAgent: b.version['User-Agent'], scenario, started: started.toString(), result }, null, 1));
+} finally {
+  await b.close();
+}

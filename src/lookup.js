@@ -4,7 +4,7 @@
   'use strict';
   const NXI = (root.NXI = root.NXI || {});
 
-  const config = { gapMs: 250, timeoutMs: 8000 }; // R8
+  const config = { gapMs: 250, timeoutMs: 8000, maxResponseChars: 2000000 }; // R8; size cap: Phase 07 (ADR-0021)
   const DAY_MS = 86400000;
 
   // ---------------------------------------------------------------- small pure helpers
@@ -30,9 +30,16 @@
     const s = str(v);
     return s && isFinite(Date.parse(s)) ? s : null;
   }
+  // First-seen order; a Set keeps a hostile 10,000-element array linear (Phase 07).
   function uniq(list) {
+    const seen = new Set();
     const out = [];
-    for (let i = 0; i < list.length; i++) if (list[i] !== null && out.indexOf(list[i]) === -1) out.push(list[i]);
+    for (let i = 0; i < list.length; i++) {
+      const v = list[i];
+      if (v === null || seen.has(v)) continue;
+      seen.add(v);
+      out.push(v);
+    }
     return out;
   }
   // Drop null fields; return null when nothing is left, so an empty response never looks like data.
@@ -301,6 +308,7 @@
   const RED_TAGS = ['tor', 'vpn', 'proxy', 'malware', 'c2', 'compromised', 'doublepulsar'];
   const IGNORED_TAGS = ['pqc'];
   const RANK = { gray: 0, amber: 1, red: 2 };
+  const MAX_TAG_REASONS = 6; // more tags than this collapse into "+N more tags" (the level still counts every tag)
   function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
 
   function indicators(sections) {
@@ -321,7 +329,10 @@
       if (!tag || IGNORED_TAGS.indexOf(tag) !== -1) return;
       if (RED_TAGS.indexOf(tag) !== -1) { raise('red'); red.push(tag); } else { raise('amber'); other.push(tag); }
     });
-    const reasons = red.concat(other);
+    const tags = red.concat(other);
+    const reasons = tags.length > MAX_TAG_REASONS
+      ? tags.slice(0, MAX_TAG_REASONS).concat(['+' + (tags.length - MAX_TAG_REASONS) + ' more tags'])
+      : tags;
     const vulns = num(exp.vulnCount) || 0;
     if (vulns > 0) { raise('red'); reasons.push(plural(vulns, 'CVE')); }
     const ports = arr(exp.ports).length;
@@ -383,6 +394,8 @@
       });
     }).then(function (res) {
       return res.text().then(function (text) {
+        // Every real response is well under 100 KB; a huge body is treated as a failure, not parsed (Phase 07).
+        if (text.length > config.maxResponseChars) return { ok: false, reason: 'too-large' };
         let json = null;
         try { json = text ? JSON.parse(text) : null; } catch (e) { json = null; }
         return { ok: true, status: res.status, json: json };
@@ -583,6 +596,7 @@
     configure: function (c) {
       if (c && num(c.gapMs) !== null) config.gapMs = c.gapMs;
       if (c && num(c.timeoutMs) !== null) config.timeoutMs = c.timeoutMs;
+      if (c && num(c.maxResponseChars) !== null) config.maxResponseChars = c.maxResponseChars;
     },
     _stats: function () {
       return { queued: queue.length, inFlight: stats.inFlight, requests: stats.requests, maxInFlight: stats.maxInFlight, cached: records.size };

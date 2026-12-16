@@ -7,6 +7,12 @@
   const OFFSET = 12; // px from the pointer (R15)
   const MARGIN = 8;  // px kept free at every viewport edge (R15)
   const CPE_VISIBLE = 5;
+  // Hostile or huge API values stay readable (Phase 07 threat model, ADR-0021): one value is clipped to MAX_TEXT
+  // characters; a list shows ITEMS_VISIBLE values, then up to ITEMS_MAX in total behind "N more", then a count.
+  const MAX_TEXT = 200;
+  const ITEMS_VISIBLE = 50;
+  const ITEMS_MAX = 500;
+  const VISIBLE_CHARS = 600; // and inline values stop once their joined text passes this (at least one is shown)
   const SCROLL_GRACE_MS = 150; // scrolls caused by the opening click's own focus do not dismiss
   const UNAVAILABLE_TEXT = 'unavailable from keyless source';
   const TYPE_LABELS = { ipv4: 'IPv4', ipv6: 'IPv6', domain: 'Domain', md5: 'MD5', sha1: 'SHA-1', sha256: 'SHA-256' };
@@ -86,12 +92,18 @@
     return String(v);
   }
 
+  // Clip one displayed value; the ellipsis says it was cut (the source's full text is never rewritten otherwise).
+  function clip(v) {
+    const t = String(v);
+    return t.length > MAX_TEXT ? t.slice(0, MAX_TEXT - 1) + '…' : t;
+  }
+
   function sourceLabel(id) { return SOURCE_LABELS[id] || id; }
 
   // "(RIPEstat: 15169)"-style notes for values another source disagreed on (ADR-0015 #3).
   function altNotes(sec, key) {
     const alts = isObj(sec.alt) ? list(sec.alt[key]) : [];
-    return alts.map(function (a) { return sourceLabel(a.source) + ': ' + formatValue(key, a.value); });
+    return alts.map(function (a) { return sourceLabel(a.source) + ': ' + clip(formatValue(key, a.value)); });
   }
 
   function sourcesOf(sec) {
@@ -113,12 +125,22 @@
 
   function row(label, sec, key, extra) {
     if (!(key in sec) || sec[key] === null || sec[key] === undefined) return null;
-    const value = formatValue(key, sec[key]) + (extra || '');
+    const value = clip(formatValue(key, sec[key])) + (extra || '');
     if (value === '') return null;
     return { label: label, value: value, alt: altNotes(sec, key) };
   }
-  function itemsRow(label, items, more) {
-    return { label: label, items: items.map(String), more: (more || []).map(String), alt: [] };
+  // visible: how many values show inline (default ITEMS_VISIBLE); the rest, up to ITEMS_MAX, go behind "N more";
+  // anything beyond that is counted in `omitted`, never rendered.
+  function itemsRow(label, values, visible) {
+    const all = list(values);
+    const n = typeof visible === 'number' ? visible : ITEMS_VISIBLE;
+    const shown = all.slice(0, ITEMS_MAX).map(clip);
+    let k = 0;
+    let chars = 0;
+    while (k < shown.length && k < n && (k === 0 || chars + shown[k].length + 2 <= VISIBLE_CHARS)) { chars += shown[k].length + 2; k++; }
+    const r = { label: label, items: shown.slice(0, k), more: shown.slice(k), alt: [] };
+    if (all.length > ITEMS_MAX) r.omitted = all.length - ITEMS_MAX;
+    return r;
   }
   // The Add button's data for a Hostnames or A records row (ADR-0020 #1, #2): the row's values that are valid IPs or
   // domains (NXI.extract.classify, the same rule as the list's store), normalised and deduped; null when none is valid.
@@ -137,8 +159,9 @@
     });
     return candidates.length ? { field: field, from: from, candidates: candidates } : null;
   }
-  function withAdd(r, field, from) {
-    const add = addSpec(field, from, r.items);
+  // values: the row's full list (not the clipped display), so a value past the visible ones can still be added.
+  function withAdd(r, field, from, values) {
+    const add = addSpec(field, from, list(values));
     if (add) r.add = add;
     return r;
   }
@@ -177,9 +200,9 @@
       itemsRow('Open ports', list(sec.ports).length ? list(sec.ports) : ['none seen']),
       { label: 'Known CVEs', value: String(finite(sec.vulnCount, 0)), alt: [] },
     ];
-    if (list(sec.hostnames).length) rows.push(withAdd(itemsRow('Hostnames', list(sec.hostnames)), 'Hostnames', from));
+    if (list(sec.hostnames).length) rows.push(withAdd(itemsRow('Hostnames', list(sec.hostnames)), 'Hostnames', from, sec.hostnames));
     if (list(sec.tags).length) rows.push(itemsRow('Tags', list(sec.tags)));
-    if (cpes.length) rows.push(itemsRow('CPEs', cpes.slice(0, CPE_VISIBLE), cpes.slice(CPE_VISIBLE)));
+    if (cpes.length) rows.push(itemsRow('CPEs', cpes, CPE_VISIBLE));
     return { rows: rows, sources: sourcesOf(sec) };
   }
 
@@ -200,7 +223,7 @@
     const rdapNs = list(sec.nameservers);
     if (ns.length) {
       const r = itemsRow('Nameservers', ns);
-      if (rdapNs.length && !sameSet(ns, rdapNs)) r.alt = ['RDAP: ' + rdapNs.join(', ')];
+      if (rdapNs.length && !sameSet(ns, rdapNs)) r.alt = ['RDAP: ' + clip(rdapNs.join(', '))];
       rows.push(r);
     } else if (rdapNs.length) rows.push(itemsRow('Nameservers', rdapNs));
     if (sec.nullMx) rows.push({ label: 'MX', value: 'accepts no mail (null MX, RFC 7505)', alt: [] });
@@ -250,7 +273,7 @@
       else out.note = dom.nxdomain ? 'No A records (NXDOMAIN).' : 'No A records.';
       return out;
     }
-    out.rows.push(withAdd(itemsRow(a.length === 1 ? 'A record' : 'A records', a), 'A records', from));
+    out.rows.push(withAdd(itemsRow(a.length === 1 ? 'A record' : 'A records', a), 'A records', from, a));
     out.sources = ['Google DNS'];
     const res = secs.resolved;
     if (!isObj(res)) return out;
@@ -274,7 +297,7 @@
   function indicatorModel(entry) {
     const fn = NXI.lookup && NXI.lookup.indicators;
     const ind = typeof fn === 'function' ? fn(entry.sections) : { level: 'gray', reasons: [] };
-    let text = ind.reasons.join(' · ');
+    let text = ind.reasons.map(clip).join(' · ');
     if (!text) {
       if (entry.skipped || entry.cancelled) text = 'No signals (no lookup made)';
       else text = entry.status === 'done' ? 'No signals' : 'No signals yet';
@@ -415,6 +438,7 @@
           details.appendChild(el('span', 'mono', r.more.join(', ')));
           dd.appendChild(details);
         }
+        if (r.omitted) dd.appendChild(el('span', 'alt', '(' + r.omitted + ' more not shown)'));
       } else {
         dd.appendChild(el('span', 'val', r.value));
       }
@@ -759,5 +783,9 @@
     OFFSET: OFFSET,
     MARGIN: MARGIN,
     UNAVAILABLE_TEXT: UNAVAILABLE_TEXT,
+    MAX_TEXT: MAX_TEXT,
+    ITEMS_VISIBLE: ITEMS_VISIBLE,
+    ITEMS_MAX: ITEMS_MAX,
+    VISIBLE_CHARS: VISIBLE_CHARS,
   };
 })(globalThis);
