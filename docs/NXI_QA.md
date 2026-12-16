@@ -1,4 +1,4 @@
-# NXI: NXIOC Extractor browser QA (Phase 07)
+# NXI: NXIOC Extractor browser QA (Phase 07; CIDR: Phase 07a §11)
 
 **Recorded:** 2026-12-15 18:54 CST (runs 18:42–18:54 CST). **Gate:** review by Nick.
 **Spec:** §3.1 deliverables, R6–R9, R15–R18, S1–S6, §4.9 (06a), §4.10 (06b). **Decisions closed here:** ADR-0002 (observed), ADR-0008 (Accepted), ADR-0010 (re-verified); new ADR-0021.
@@ -133,3 +133,47 @@ Default Shields (headless B with a fresh profile, and Nick's headed profile C) b
 
 ## 10. Result
 All §3.1 deliverables hold in both browsers: the keyless endpoints return and render (CIRCL fails exactly as documented), requests start only on click, run one at a time and replay from cache, and every launch link resolves to the right VirusTotal or IPinfo page for its type.
+
+## 11. CIDR blocks (Phase 07a, ADR-0022, spec §4.12)
+**Recorded:** 2026-12-15 19:44 CST (runs 19:37–19:42 CST). Runs **A** (Chromium 155.0.8059.84) and **B** (Brave 156, Chrome/156.0.8078.48), headless over `file://`, fresh profiles, default Shields, same harness. **Gate:** review by Nick.
+Reproduce: `node scripts/qa_browser.mjs <chromium|brave> matrix --iocs 8.8.8.0/24,198.51.100.0/24,8.8.8.8`, `… links --iocs 8.8.8.0/24,8.8.0.0/16,8.0.0.0/8,172.64.0.0/13,2001:4860::/32`, `… static`, `… cidr [--shots docs/qa]`.
+
+### 11.1 No request unless clicked; list
+| Step | A | B |
+|---|---|---|
+| Page load | 0 | 0 |
+| Paste of the sample (now with `198.51.100.0/24`) plus the QA line | 0 | 0 |
+| Raw/Defanged, theme, Sounds, Copy all, ticks, preamble (`static`) | 0 | 0 |
+| **Add** on the 8.8.8.8 card's CIDR row (`cidr`) | **0** | **0** |
+
+The sample gives **26 IOCs** (IP addresses 16, Networks (CIDR) 1, Domains 6, Hashes 3), as the golden test expects; with the QA line appended, 27 rows. The `cidr` scenario pastes `block 203.0.113.0/24, the wide range 172.64.0.0/13 and the host 8.8.8.8 … hxxp://198.51.100.45/24 … 10/12/2024` and lists IP addresses `8.8.8.8`, `198.51.100.45` (the URL path kept the bare IP; the date gave nothing) and Networks (CIDR) `203.0.113.0/24` (title "/24 · 256 addresses", private/reserved marker) and `172.64.0.0/13` (`broad` marker, title "/13 · 524,288 addresses"; dashed border and text in the muted colour, rgb(149, 159, 184) in dark). No console messages in either browser.
+
+### 11.2 Add on the CIDR row (A and B identical)
+On the 8.8.8.8 card the Network section's CIDR row reads `8.8.8.0/24` with an **Add** button (accessible name "Add 1 CIDR block to Extracted IOCs"); RDAP and RIPEstat agree, so there is no alternative. A trusted click on Add: **0 requests**; the card stays open on 8.8.8.8; the button reads **Added**; the list shows `8.8.8.0/24` under "Networks (CIDR) (3, 1 added)" with class `is-added`, chip `CIDR`, violet value (rgb(201, 162, 255)) and the marker title "Added from the 8.8.8.8 card (CIDR, RDAP)"; status "Added 1 IOC from 8.8.8.8". Ticking `8.8.8.0/24`, `203.0.113.0/24`, `172.64.0.0/13` and `8.8.8.8` in Defanged mode gives the block message `SOC please block:` / `8.8.8[.]8` / `203.0.113[.]0/24` / `172.64.0[.]0/13` / `8.8.8[.]0/24` (IP before CIDRs, list order); Copy all lists IPs, then the three CIDRs. A disagreeing row (RDAP `172.64.0.0/13`, RIPEstat `172.66.144.0/20` for Cloudflare's `172.66.147.243`) is pinned by `tests/cidr.test.mjs` on captured fixtures: Add takes both, each naming its source.
+
+### 11.3 CIDR card network matrix (`8.8.8.0/24`; sequential, 0 overlaps)
+| Source | URL | A status / ACAO / ms | B status / ACAO / ms | Rendered |
+|---|---|---|---|---|
+| RDAP | `https://rdap.org/ip/8.8.8.0/24` → 302 → `rdap.arin.net/registry/ip/8.8.8.0/24` | 200 / `*` / 5,697 | 200 / `*` / 336 | Network: org, handle, net name, CIDR, range, allocation |
+| RIPEstat prefix | `…/prefix-overview/data.json?resource=8.8.8.0/24` | 200 / `*` / 478 | 200 / `*` / 417 | ASN, holder, CIDR |
+| RIPEstat RIR | `…/rir/data.json?resource=8.8.8.0/24&lod=2` | 200 / `*` / 219 | 200 / `*` / 216 | RIR, allocation; Location: country (US) |
+
+No InternetDB or ipinfo request. Card: title follows Defanged (`8.8.8[.]0/24`), chip `CIDR`, Indicators gray "No signals", sections Location (Country only) and Network (ASN, Holder, Organisation, Net name, Handle, CIDR with its button reading "Added", Range, RIR, Allocation), Reputation "No reputation page for ranges; open an address from the range instead", one launch button **IPinfo** → `https://ipinfo.io/ips/8.8.8.0/24`. Reopen from cache: 0 requests in both. The `/13` card (`172.64.0.0/13`: three requests, 200 and `*` each, literal `/`) has **no launch button and no footer**; the card ends with the Reputation block. **Reserved** `198.51.100.0/24`: 0 requests, note "Private/reserved range (documentation): no public data." `8.8.8.8` in the same run behaved as in §3.1 (five sources, 200 / `*`). rdap.org once answered 524 for `2001:4860::/32` (19:32 CST, curl) and 200 via ARIN at 19:42 CST; RIPEstat answered 200 for it; a slow or failing rdap.org is the existing limitation (R9).
+
+### 11.4 Launch pages for ranges
+VirusTotal has no range page: no VT button for a CIDR. IPinfo's range report `https://ipinfo.io/ips/<network>/<len>`, opened in a new tab for 10 s (`links`), final URL and title, identical in A and B:
+| Range | Final URL | Title |
+|---|---|---|
+| `8.8.8.0/24` | `https://ipinfo.io/ips/8.8.8.0/24` | 8.8.8.0/24 IP range details \| IPinfo |
+| `8.8.0.0/16` | `https://ipinfo.io/ips/8.8.0.0/16` | 8.8.0.0/16 IP range details \| IPinfo |
+| `8.0.0.0/8` | `https://ipinfo.io/ips/8.0.0.0/8` | 8.0.0.0/8 IP range details \| IPinfo |
+
+Probe with curl (19:38–19:40 CST) to find which ranges have a page: **200** for `/8`, `/16` and `/24` on octet boundaries (`8.0.0.0/8`, `8.8.0.0/16`, `172.66.0.0/16`, `193.0.0.0/16`, `1.1.1.0/24`, `8.8.4.0/24`, `9.9.9.0/24`, `45.33.32.0/24`, `171.25.193.0/24`, `172.66.147.0/24`, `193.0.6.0/24`, `203.0.113.0/24`; `8.8.8.77/24` redirects to `8.8.8.0/24`); **404 with the IPinfo home page** for `/12`, `/13`, `/17`, `/20`, `/21`, `/23`, `/25` and every IPv6 prefix (`2001:4860::/32`, `2001:4860::/48`, `2001:4860:4860::/48`; in the browsers the IPv6 tab's title was "IP Data Intelligence for Developers & Enterprises | IPinfo"). Hence `NXI.links.ipinfo` links IPv4 `/8`, `/16`, `/24` only (ADR-0022 addendum).
+
+### 11.5 Screenshots (Chromium, 1400 × 900, `cidr --shots docs/qa`)
+- `docs/qa/NXI_phase07a-card-cidr-add-before-dark.jpg`: 8.8.8.8 card, CIDR row with **Add**.
+- `docs/qa/NXI_phase07a-card-cidr-added-dark.jpg`: after Add: button **Added**, card open, the violet added row behind it.
+- `docs/qa/NXI_phase07a-list-cidr-group-dark.jpg` and `…-light.jpg`: the Networks (CIDR) group with the reserved, broad and added rows ticked, Defanged.
+- `docs/qa/NXI_phase07a-card-cidr-light-defanged.jpg`: the network-only CIDR card with the IPinfo range button.
+- `docs/qa/NXI_phase07a-card-cidr-no-launch-light.jpg`: the `/13` card without launch buttons.
+

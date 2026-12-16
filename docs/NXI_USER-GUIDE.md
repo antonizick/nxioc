@@ -4,10 +4,17 @@ A walkthrough for analysts. The [README](../README.md) has the short version, th
 
 ## 1. The three panes
 1. **Memo (left).** Paste anything. Nothing is sent anywhere and your text is never rewritten. Above 256 KiB of text the memo stops wrapping lines and scrolls sideways, which keeps a multi-megabyte paste from freezing the page (ADR-0021).
-2. **Extracted IOCs (middle).** IPs, Domains and Hashes, with counts, de-duplicated, in order of first appearance. Groups longer than 500 rows show a "Show N more" button; Copy all always copies the full list. Private and reserved addresses carry a marker. Each row starts with a checkbox that selects it for the block message; selected rows get a tick, an accent bar on the left and a tinted fill. Above the list sits the two-line **preamble pane** (see "Block message" below).
+2. **Extracted IOCs (middle).** IPs, Networks (CIDR), Domains and Hashes, with counts, de-duplicated, in order of first appearance. Groups longer than 500 rows show a "Show N more" button; Copy all always copies the full list. Private and reserved addresses carry a marker. Each row starts with a checkbox that selects it for the block message; selected rows get a tick, an accent bar on the left and a tinted fill. Above the list sits the two-line **preamble pane** (see "Block message" below).
 3. **Buttons (right).** **Raw** and **Defanged** (one is always active) and **Copy all**, which copies the visible list in the current mode, one IOC per line. The line under the list announces counts and copy results.
 
 Header: the **Live lookups** toggle, optional **custom link** button, **Sounds** and **Theme**. A one-line notice names the services a click contacts.
+
+### CIDR blocks (Networks group)
+An address followed by a prefix length, such as `203.0.113.0/24` or `2001:db8::/32`, is listed as one **CIDR** under **Networks (CIDR)**, between IPs and Domains (ADR-0022, spec §4.12). Defanged text works (`203[.]0[.]113[.]0/24`). Not CIDRs: a slash after a URL host (`hxxp://203.0.113.45/24` gives the IP `203.0.113.45`), a length that is too long or has a leading zero (`/33`, `/024`), and dates (`10/12/2024`). Two spellings of the same network count once (`203.0.113.45/24` and `203.0.113.0/24`; the first one written is shown).
+- **Size.** Hover a CIDR row to see its size, for example "/24 · 256 addresses" or "/32 · 2^96 addresses" for IPv6.
+- **broad marker.** Ranges wider than /16 (IPv4) or /32 (IPv6), such as `172.64.0.0/13` (524,288 addresses), carry a dashed grey **broad** marker. It is a reminder of how much a block would cover, not a verdict, and nothing is ticked for you.
+- **Defanged** brackets the address part and keeps the length: `203.0.113[.]0/24`.
+- Private and reserved ranges (for example `10.0.0.0/8`, documentation ranges, `0.0.0.0/0`) carry the private/reserved marker and are never looked up.
 
 ### Custom header link (optional)
 Open `src/app.js` and set the two constants at the top: `CUSTOM_LINK_LABEL` (at least 2 characters) and `CUSTOM_LINK_URL` (an absolute `http` or `https` URL). A button with that label then appears left of "Live lookups" and opens the URL in a new tab. Either value missing or invalid hides the button (ADR-0018). The button sends nothing from the page.
@@ -18,12 +25,13 @@ Use it to send a ready-made block request for the malicious IOCs in a mixed list
 2. Hover the preamble pane, or Tab to it, to preview the message in a popup: the preamble line, then one IOC per line. The popup shows at most 20 IOCs plus "… and N more"; the copy is always complete.
 3. Click the pane, or press **Enter** or **Space** on it, to copy the message. The status line says "Copied block message (N IOCs, mode)". With nothing ticked, it copies nothing and says so.
 
-The message lists IOCs in **list order** (IPs, then domains, then hashes, as shown), not the order you ticked them, and follows **Raw / Defanged**. Line 1 is `PREAMBLE` without its trailing space. Editing the memo keeps the ticks of IOCs that are still extracted and drops the others; rows revealed by "Show N more" come up ticked. Ticks are kept in memory only (never stored, never sent) and a reload clears them. **Copy all** is different: it copies the *whole* list, ticked or not.
+The message lists IOCs in **list order** (IPs, then CIDR blocks, then domains, then hashes, as shown), not the order you ticked them, and follows **Raw / Defanged**. Line 1 is `PREAMBLE` without its trailing space. Editing the memo keeps the ticks of IOCs that are still extracted and drops the others; rows revealed by "Show N more" come up ticked. Ticks are kept in memory only (never stored, never sent) and a reload clears them. **Copy all** is different: it copies the *whole* list, ticked or not.
 
 **Changing the preamble.** Open `src/app.js` and edit `const PREAMBLE = 'SOC please block: ';` at the top (next to the custom-link settings), then reload. An empty string gives a message of IOC lines only, and the pane shows "(no preamble set)". There is no in-page editor on purpose.
 
 ### IOCs added from a card
-Some cards list more indicators than the one you clicked: **Hostnames** on an IP card (and in the resolved IP's Exposure on a domain card) and the **A records** a domain resolves to. Those rows have an **Add** button (ADR-0020):
+Some cards list more indicators than the one you clicked: **Hostnames** on an IP card (and in the resolved IP's Exposure on a domain card), the **A records** a domain resolves to, and the **CIDR** row of every Network section. Those rows have an **Add** button (ADR-0020, ADR-0022):
+- On a **CIDR** row, Add puts **every range the row shows** into the Networks (CIDR) group: the main value and any other source's alternative shown in brackets (on the example.com card, RDAP's `172.64.0.0/13` and RIPEstat's `172.66.144.0/20`). Remove the ones you do not want with ✕. Their marker says which card and source they came from, for example "Added from the 8.8.8.8 card (CIDR, RDAP)".
 - **Add** (one new value) or **Add N** (several) puts every valid IP or domain in that row into Extracted IOCs; values already in the list are skipped, and the status line says, for example, "Added 2 IOCs from 8.8.8.8 (1 already listed)". When everything is listed the button reads **Added**. The card stays open. Values that are not valid IPs or domains are shown on the card but never added.
 - Added rows sit **after the extracted rows** of their group (the heading says "Domains (3, 1 added)") with a **violet** value, fill and left bar and an **added** marker; hover the marker for "Added from the 8.8.8.8 card (Hostnames)". A ticked added row shows both the blue selected bar and the violet bar.
 - They behave like every other row: click or Enter copies and opens their card, the checkbox or Space ticks them, Raw/Defanged, Copy all and the block message include them in list order. A private address added from an A record gets the private/reserved marker and is never looked up.
@@ -50,9 +58,10 @@ Top to bottom:
    - IP: **Location** (flag and country, plus city and region only when ipinfo answers), **Network** (ASN, organisation, CIDR, allocation, RIR), **Exposure** (ports, hostnames, CPEs, tags, CVE count). The Hostnames row has an **Add** button (see "IOCs added from a card").
    - Domain: **Domain** (A, MX, NS records, registrar, created and expiry dates, age, status), then **Resolves to** (its A records, with an **Add** button), the first public IP address with its own Location, Network and Exposure.
    - Hash: **Hash** (known-file status from CIRCL).
+   - CIDR: **Location** (country only) and **Network** (holder, ASN, range, CIDR, RIR, allocation) for the range, from RDAP and RIPEstat. No Exposure (Shodan InternetDB and ipinfo answer per address, so they are not asked), and the Indicators strip stays gray ("No signals").
    Where two sources disagree, both values are shown with their source; they are never merged. Small footnotes name the source of each section. Very long answers are shortened for display: a value to 200 characters (ending in …), a list to its first 50 values or 600 characters with the rest under "N more" (up to 500, then "(N more not shown)"), and the Indicators strip to 6 tags plus "+N more tags" (ADR-0021).
-4. **Reputation block.** Always the neutral text "Reputation checks live on VirusTotal". There is no score or verdict because a keyless lookup of one is impossible.
-5. **Launch buttons.** **VirusTotal** (every type) and **IPinfo** (IPs only) open the public page for the raw value in a new tab (`rel="noopener noreferrer"`). They are the same whether live lookups are on or off.
+4. **Reputation block.** The neutral text "Reputation checks live on VirusTotal". There is no score or verdict because a keyless lookup of one is impossible. A CIDR card says "No reputation page for ranges; open an address from the range instead", because VirusTotal has no page for a range.
+5. **Launch buttons.** **VirusTotal** (every type except CIDR) and **IPinfo** (IPs, and IPv4 ranges of length /8, /16 or /24, which open ipinfo's range report) open the public page in a new tab (`rel="noopener noreferrer"`). They are the same whether live lookups are on or off. A range with neither page has no launch buttons; the card ends with the Reputation block.
 
 ## 4. What the states mean
 | What you see | Meaning |

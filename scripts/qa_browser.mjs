@@ -10,6 +10,9 @@
 //   perf    [--wrap off]     2 MiB paste: time to list rendered, long tasks (frames forced by the canvas)
 //   hostile                  stubbed fetch returns hostile JSON; the card must render inert, clipped text
 //   a11y                     reduced-motion and 200 % zoom emulation checks
+//   cidr    [--shots dir]    Phase 07a: Add on the 8.8.8.8 card's CIDR row (list group, marker, card stays open,
+//                            "Added", 0 requests from adding); broad cue; screenshots of the card and both themes
+// matrix: --iocs values not in the sample are appended to the pasted text, so any IOC (e.g. a CIDR) can be clicked.
 // Every scenario takes --root <dir> to test another copy of the app (default: this checkout).
 import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, writeFile, rm, cp, mkdir } from 'node:fs/promises';
@@ -175,7 +178,8 @@ async function matrix(b, opts) {
   const logs = consoleLog(cdp);
   await openApp(cdp);
   const onLoad = net.count;
-  await paste(cdp, await readFile(join(APP, 'samples/NXI_mixed-sample.txt'), 'utf8'));
+  const extra = opts.iocs ? '\n\nQA extra IOCs: ' + opts.iocs.join(' ') + '\n' : '';
+  await paste(cdp, (await readFile(join(APP, 'samples/NXI_mixed-sample.txt'), 'utf8')) + extra);
   const list = await evaluate(cdp, `({ rows: document.querySelectorAll('#iocs li.ioc').length, count: document.getElementById('iocs').dataset.count })`);
   const afterPaste = net.count;
   const results = [];
@@ -398,17 +402,104 @@ async function a11y(b) {
   return out;
 }
 
+// Phase 07a: Add on the CIDR row of the 8.8.8.8 card, the "Networks (CIDR)" group, the broad cue, screenshots.
+async function cidr(b, opts) {
+  const { cdp } = b;
+  const net = recordNetwork(cdp);
+  const logs = consoleLog(cdp);
+  const shots = [];
+  async function shot(name) {
+    if (!opts.shots) return;
+    await mkdir(opts.shots, { recursive: true });
+    const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 82 });
+    const file = join(opts.shots, `NXI_phase07a-${name}.jpg`);
+    await writeFile(file, Buffer.from(data, 'base64'));
+    shots.push(file);
+  }
+  await openApp(cdp);
+  await evaluate(cdp, `document.documentElement.getAttribute('data-theme') === 'light' && document.getElementById('toggle-theme').click()`);
+  await paste(cdp, 'Partner ask: block 203.0.113.0/24, the wide range 172.64.0.0/13 and the host 8.8.8.8.\n' +
+    'Not CIDRs: hxxp://198.51.100.45/24 (a URL path) and the date 10/12/2024.');
+  const out = {};
+  out.listBefore = await evaluate(cdp, `[...document.querySelectorAll('#iocs .ioc-group')].map((g) => g.querySelector('h3').textContent + ': ' +
+    [...g.querySelectorAll('li.ioc')].map((l) => l.dataset.value + (l.dataset.broad ? ' [broad]' : '') + (l.title ? ' {' + l.title + '}' : '')).join(', '))`);
+  await clickRow(cdp, '8.8.8.8');
+  out.waitedMs = await waitIdle(cdp);
+  await sleep(400);
+  const cidrRow = `[...document.querySelectorAll('#card-root .card dt')].find((d) => d.textContent === 'CIDR' && d.closest('[data-section="network"]'))`;
+  out.cidrRowBefore = await evaluate(cdp, `(() => { const dt = ${cidrRow}; if (!dt) return null; const dd = dt.nextElementSibling; const btn = dd.querySelector('.card-add');
+    return { text: dd.querySelector('.val').textContent, alt: [...dd.querySelectorAll('.alt')].map((a) => a.textContent), button: btn && btn.textContent, label: btn && btn.getAttribute('aria-label') }; })()`);
+  await shot('card-cidr-add-before-dark');
+  const mark = net.count;
+  // A trusted click on the Add button.
+  const pt = await evaluate(cdp, `(() => { const b = ${cidrRow}.nextElementSibling.querySelector('.card-add').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()`);
+  for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
+    await cdp.send('Input.dispatchMouseEvent', { type, x: pt.x, y: pt.y, button: 'left', clickCount: type === 'mouseMoved' ? 0 : 1 });
+  }
+  await sleep(1200);
+  out.requestsFromAdd = net.count - mark;
+  out.afterAdd = await evaluate(cdp, `(() => { const dt = ${cidrRow}; const row = NXI.iocList.rowFor('8.8.8.0/24');
+    return { cardOpen: NXI.card.isOpen(), cardValue: NXI.card.current() && NXI.card.current().value,
+      button: dt && dt.nextElementSibling.querySelector('.card-add').textContent,
+      row: row && { classes: row.className, group: row.closest('.ioc-group').querySelector('h3').textContent, chip: row.querySelector('.chip').textContent,
+        marker: row.querySelector('.added-marker') && row.querySelector('.added-marker').title, title: row.title,
+        valueColor: getComputedStyle(row.querySelector('.ioc-value')).color },
+      added: NXI.added.values(), status: document.getElementById('status').textContent }; })()`);
+  await shot('card-cidr-added-dark');
+  await key(cdp, 'Escape');
+  await sleep(300);
+  // Tick the CIDRs and the IP; Defanged; the block message order is IP, CIDR.
+  await evaluate(cdp, `(() => { for (const v of ['8.8.8.0/24', '203.0.113.0/24', '172.64.0.0/13', '8.8.8.8']) NXI.iocList.rowFor(v).nxiBox.click();
+    document.getElementById('btn-defanged').click(); })()`);
+  await sleep(300);
+  out.blockMessage = await evaluate(cdp, `NXI.selection.message()`);
+  out.copyAll = await evaluate(cdp, `NXI.extract.format(NXI.iocList.result, NXI.display.mode)`);
+  out.broadMarker = await evaluate(cdp, `(() => { const m = document.querySelector('#iocs li[data-broad] .broad-marker'); if (!m) return null; const cs = getComputedStyle(m);
+    return { text: m.textContent, title: m.title, color: cs.color, border: cs.borderTopStyle + ' ' + cs.borderTopColor }; })()`);
+  await shot('list-cidr-group-dark');
+  await evaluate(cdp, `document.getElementById('toggle-theme').click()`);
+  await sleep(400);
+  await shot('list-cidr-group-light');
+  // The CIDR card itself (light theme, defanged), opened from the added row.
+  await clickRow(cdp, '8.8.8.0/24');
+  out.cidrCardWaitedMs = await waitIdle(cdp);
+  await sleep(400);
+  out.cidrCard = await evaluate(cdp, `(() => { const c = document.querySelector('#card-root .card');
+    return { title: c.querySelector('.card-value').textContent, chip: c.querySelector('.chip').textContent,
+      indicators: c.querySelector('.indicators').dataset.level + ' / ' + c.querySelector('.indicators-reasons').textContent,
+      sections: [...c.querySelectorAll('.card-section')].map((s) => s.dataset.section + ': ' + [...s.querySelectorAll(':scope > dl > dt')].map((d) => d.textContent).join(', ')),
+      reputation: c.querySelector('.reputation p').textContent, links: [...c.querySelectorAll('a.launch')].map((a) => a.href), footer: !!c.querySelector('.card-launch') }; })()`);
+  await shot('card-cidr-light-defanged');
+  await key(cdp, 'Escape');
+  await sleep(300);
+  // A range with no verified launch page (ipinfo has pages only for IPv4 /8, /16, /24): no footer, no empty gap.
+  await clickRow(cdp, '172.64.0.0/13');
+  out.wideCardWaitedMs = await waitIdle(cdp);
+  await sleep(400);
+  out.wideCard = await evaluate(cdp, `(() => { const c = document.querySelector('#card-root .card'); const last = c.lastElementChild;
+    return { title: c.querySelector('.card-value').textContent, footer: !!c.querySelector('.card-launch'), links: c.querySelectorAll('a.launch').length,
+      lastBlock: last.className, cidrRow: ([...c.querySelectorAll('dt')].find((d) => d.textContent === 'CIDR') || {}).nextElementSibling?.textContent || null,
+      gapBelowLast: Math.round(c.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom) }; })()`);
+  await shot('card-cidr-no-launch-light');
+  await key(cdp, 'Escape');
+  out.requests = net.all().map((r) => ({ source: sourceOf(r.url), url: r.url, status: r.status ?? null, acao: r.acao ?? null, failed: r.failed ?? null }));
+  out.console = logs;
+  out.shots = shots;
+  return out;
+}
+
 // ---------------------------------------------------------------- main
 const [which, scenario = 'matrix', ...rest] = process.argv.slice(2);
 const bin = BINARIES[which] || which;
-if (!bin || !existsSync(bin)) { console.error('usage: node scripts/qa_browser.mjs <chromium|brave|path> <matrix|links|static|perf|hostile|a11y> [--iocs a,b] [--wrap off] [--root dir]'); process.exit(2); }
+if (!bin || !existsSync(bin)) { console.error('usage: node scripts/qa_browser.mjs <chromium|brave|path> <matrix|links|static|perf|hostile|a11y|cidr> [--iocs a,b] [--wrap off] [--shots dir] [--root dir]'); process.exit(2); }
 const opts = {};
 for (let i = 0; i < rest.length; i += 2) {
   if (rest[i] === '--iocs') opts.iocs = rest[i + 1].split(',');
   if (rest[i] === '--wrap') opts.wrap = rest[i + 1];
+  if (rest[i] === '--shots') opts.shots = resolve(rest[i + 1]);
   if (rest[i] === '--root') APP = resolve(rest[i + 1]); // test another checkout or an unzipped release (perf baseline: main)
 }
-const SCENARIOS = { matrix, links, static: staticChecks, perf, hostile, a11y };
+const SCENARIOS = { matrix, links, static: staticChecks, perf, hostile, a11y, cidr };
 const b = await launch(bin);
 b.bin = bin;
 try {
