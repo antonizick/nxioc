@@ -5,15 +5,15 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 | ID | Timestamp | Decision | Status | Phase |
 |---|---|---|---|---|
 | ADR-0001 | 2026-12-15 06:38 CST | Project prefix `NXI` | Accepted | 00 |
-| ADR-0002 | 2026-12-15 06:38 CST | Hash lookups: try CIRCL hashlookup, degrade silently on CORS failure; no proxy | Accepted | 00 |
+| ADR-0002 | 2026-12-15 06:38 CST | Hash lookups: try CIRCL hashlookup, degrade silently on CORS failure; no proxy | Accepted (observed in Chromium and Brave 2026-12-15 18:54 CST, Phase 07) | 00 |
 | ADR-0003 | 2026-12-15 06:38 CST | Orange buttons = Raw / Defanged / Copy all | Accepted | 00 |
 | ADR-0004 | 2026-12-15 06:38 CST | Private GitHub repo, MIT licence | Accepted | 00 |
 | ADR-0005 | 2026-12-15 06:38 CST | Third-party notice plus "Live lookups" toggle, default ON | Accepted | 00 |
 | ADR-0006 | 2026-12-15 06:38 CST | Browser QA: Chromium and Brave | Accepted | 00 |
 | ADR-0007 | 2026-12-15 06:38 CST | `file://` delivery with classic scripts, no ES modules, no build | Accepted | 00 |
-| ADR-0008 | 2026-12-15 06:38 CST | VT `/gui/file/{hash}` for MD5 and SHA-1 as well as SHA-256 | Proposed (Phase 07 verifies) | 00 |
+| ADR-0008 | 2026-12-15 06:38 CST | VT `/gui/file/{hash}` for MD5 and SHA-1 as well as SHA-256 | Accepted 2026-12-15 18:54 CST (verified in Phase 07) | 00 |
 | ADR-0009 | 2026-12-15 06:38 CST | Omit `.dockerignore` (no container) | Accepted | 00 |
-| ADR-0010 | 2026-12-15 06:38 CST | CSP meta tag with `connect-src https:` | Accepted 2026-12-15 07:23 CST (verified in Phase 02) | 00 |
+| ADR-0010 | 2026-12-15 06:38 CST | CSP meta tag with `connect-src https:` | Accepted 2026-12-15 07:23 CST (verified in Phase 02; enforcement re-verified 2026-12-15 18:54 CST, Phase 07) | 00 |
 | ADR-0011 | 2026-12-15 12:34 CST | Long IOC lists: 500 rows per group, then "Show N more" | Accepted | 03 |
 | ADR-0012 | 2026-12-15 12:34 CST | Extraction matching rules beyond the spec grammar | Accepted | 03 |
 | ADR-0013 | 2026-12-15 13:29 CST | Product name NXIOC Extractor; Nx-Bookmarks look supersedes the sketch palette | Accepted | 03a |
@@ -24,6 +24,7 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 | ADR-0018 | 2026-12-15 14:23 CST | Owner-configured header link button (label and URL set at the top of `src/app.js`) | Accepted | 05 |
 | ADR-0019 | 2026-12-15 16:51 CST | Block message, row selection and click-to-copy: click copies and opens the card, row checkbox selects, one IOC per line, follows Raw/Defanged, `PREAMBLE` constant | Accepted (intake; implemented 2026-12-15 17:01 CST, Phase 06a) | 06a |
 | ADR-0020 | 2026-12-15 17:58 CST | Add IOCs from the card to the list: one "Add" per Hostnames / A records row, added IOCs in their type group with a distinct non-verdict colour and provenance marker, kept until removed (✕) or the memo is emptied | Accepted (intake; implemented 2026-12-15 18:14 CST, Phase 06b) | 06b |
+| ADR-0021 | 2026-12-15 18:54 CST | Hardening from Phase 07 QA: clip card values and lists, cap tag reasons and response size, stop soft-wrapping a memo over 256 KiB | Accepted | 07 |
 
 ---
 
@@ -40,6 +41,8 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 **Options considered.** (a) Keep the fetch and degrade on failure; (b) drop the hash fetch and make hash cards link-out only; (c) an optional self-hosted CORS proxy.
 **Decision.** (a). Nick's choice: the call stays (CIRCL might change its headers), failure is silent per spec R9, and the Hash section shows "unavailable from keyless source" plus the VT button.
 **Consequences.** Hash cards will usually show no live data; the README lists this as a known limitation. Each hash click will log a CORS error in DevTools, which is expected and documented. Phase 07 records the observed browser behaviour here.
+
+**Observed (Phase 07, 2026-12-15 18:54 CST).** Chromium 155 and Brave 156 over `file://` (origin `null`) and headed Brave over `http://127.0.0.1`: every MD5, SHA-1 and SHA-256 lookup failed with `net::ERR_FAILED`, CORS error `AllowOriginMismatch` (ACAO `https://hashlookup.circl.lu`), in 155–798 ms; the Hash section showed "unavailable from keyless source" and the VirusTotal button; nothing reached the UI as an error. Brave Shields made no difference. Decision stands. Details: `docs/NXI_QA.md` §3.5.
 
 ## ADR-0003: Orange buttons = Raw / Defanged / Copy all
 **Recorded.** 2026-12-15 06:38 CST (Phase 00)
@@ -76,8 +79,10 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 ## ADR-0008: VT file link for every hash type
 **Recorded.** 2026-12-15 06:38 CST (Phase 00)
 **Context.** The brief names `/gui/file/{sha256}`, but the extractor also finds MD5 and SHA-1 values.
-**Decision (Proposed).** Use `https://www.virustotal.com/gui/file/{hash}` for MD5, SHA-1 and SHA-256. Phase 07 opens one of each in the browser and marks this Accepted, or supersedes it with a search URL for the types VT does not resolve.
+**Decision (Accepted 2026-12-15 18:54 CST).** Use `https://www.virustotal.com/gui/file/{hash}` for MD5, SHA-1 and SHA-256. Phase 07 opens one of each in the browser and marks this Accepted, or supersedes it with a search URL for the types VT does not resolve.
 **Consequences.** Until it is verified, the README must not claim MD5/SHA-1 links work.
+
+**Verification (Phase 07, 2026-12-15 18:52 CST, Brave 156 headed).** `/gui/file/d41d8cd98f00b204e9800998ecf8427e` (MD5) and `/gui/file/da39a3ee5e6b4b0d3255bfef95601890afd80709` (SHA-1) both redirect inside VirusTotal's GUI to `/gui/file/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`, the file report of the empty file (title "VirusTotal - File - e3b0…"); the SHA-256 link opens the same report directly. No change to `links.js`; the README now says the links work for every hash type.
 
 ## ADR-0009: No `.dockerignore`
 **Recorded.** 2026-12-15 06:38 CST (Phase 00)
@@ -89,6 +94,8 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 **Context.** rdap.org redirects to many registry RDAP servers (any gTLD/ccTLD registry for domains), so a host allowlist for `connect-src` would break domain RDAP.
 **Decision (Accepted 2026-12-15 07:23 CST).** Meta CSP per spec R18. Phase 02 verifies that `script-src 'self'` and `style-src 'self'` load the files over `file://` in Chromium and Brave, and records the result here (Accepted, or superseded with the variant that works).
 **Consequences.** Injection is still blocked by S1 and the CSP's script policy; network egress is limited to HTTPS.
+
+**Enforcement re-verified (Phase 07, 2026-12-15 18:54 CST).** A scratch copy of the page with an inline `<script>`, an `<img onerror>` handler and a remote `<script src="https://example.com/x.js">`, in Chromium 155 and Brave 156 over `file://`: none ran, `securitypolicyviolation` fired for each (`script-src-elem` inline and remote, `script-src-attr`), the remote script was blocked before any connection, and the app's own scripts still loaded. `docs/NXI_QA.md` §6.
 
 **Verification (Phase 02, 2026-12-15 07:23 CST).** Chromium and Brave (headless, driven over the DevTools protocol, `file://`): the stylesheet and all seven scripts loaded under the policy with zero console, log or exception entries; toggles worked and preferences (`nxi.theme`, `nxi.sound`, `nxi.live`) survived a reload in both, so `localStorage` works over `file://` and no in-memory fallback is needed. No variant of the policy was required.
 
@@ -224,3 +231,10 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 - **Remove key.** Delete and Backspace on a focused added row (no effect on extracted rows); focus then moves to the next row, else the previous one.
 - **Button labels.** `Add` / `Add N` / `Added`, counting values not yet listed. `Added` uses `aria-disabled` rather than `disabled`, so a focused button stays focused inside the dialog after the click.
 - **Card stays open.** `NXI.card.holdScroll()` (a 150 ms scroll-dismiss hold, called at the start of every `IocList.render`), `scrollTop` restored after the render, and `NXI.card.syncList(findRow)` at the end of every render to repoint `state.row` by value and repaint the Add buttons. Applied to all re-render paths, including Phase 06a's memo re-render (which had the same stale-row bug, recorded as a deviation in the Phase Log). `.added-remove` added to `KEEP_OPEN`.
+
+## ADR-0021: Hardening from Phase 07 QA (card clipping, response cap, adaptive memo wrap)
+**Recorded.** 2026-12-15 18:54 CST (Phase 07)
+**Context.** The Phase 07 hostile-response test (stubbed `fetch`, every field hostile) rendered inert, as designed, but unusable: one card row held 58,892 characters, the card was 55,257 px tall and the indicators strip listed 50 tags. Responses had no size cap, and `uniq` was quadratic on 10,000-element arrays. Separately, the 2 MiB paste measurement (R7) found the browser's own layout of a soft-wrapped 2 MiB textarea costing one 509–711 ms task in Chromium and **4.9–5.2 s in Brave**, while extraction itself took about 100 ms.
+**Options considered.** Card: (a) leave it, the card scrolls; (b) clip values and lists in the view model with honest counts; (c) clip in the normalisers. Memo: (a) leave it; (b) `wrap="off"` always; (c) switch to `wrap="off"` only above a size threshold, synchronously on `input`; (d) replace the textarea with a custom editor.
+**Decision.** Card (b), so the cache keeps what the source returned and only the display is bounded: one value is clipped to `MAX_TEXT` 200 characters with an ellipsis; a list shows up to `ITEMS_VISIBLE` 50 values and at most `VISIBLE_CHARS` 600 characters inline (at least one value), the rest up to `ITEMS_MAX` 500 behind the existing "N more" disclosure, then "(N more not shown)"; the Add button still sees the full list. The indicators rule lists at most 6 tags, then "+N more tags" (its level still counts every tag). `lookup.js` treats a body over `maxResponseChars` 2,000,000 characters as a failed source and uses a `Set` in `uniq`. Memo (c): `NOWRAP_CHARS` 256 KiB; above it the memo gets `wrap="off"` in the `input` handler, before the browser's first layout of the new text, and goes back to `soft` when it shrinks. Normal pastes keep wrapping; a huge one scrolls sideways.
+**Consequences.** Hostile card 2,799 px tall, scrolling inside its 797 px max height (QA §6). 2 MiB paste: long task 342–418 ms in Chromium (from 509–711) and 383–488 ms in Brave (from 4,873–5,174). `tests/hostile.test.mjs` covers the limits; `NXI.card.MAX_TEXT / ITEMS_VISIBLE / ITEMS_MAX / VISIBLE_CHARS` and `NXI.app.memoWrap / NOWRAP_CHARS` are exported for tests. The README and user guide mention the unwrapped large memo.

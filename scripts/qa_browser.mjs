@@ -7,9 +7,10 @@
 //   links   --iocs a,b       open each IOC's launch links in a new tab; final URL and title after 10 s
 //   static                   no request on load, paste, toggles, selection, Copy all; CSP blocks inline script,
 //                            inline handlers and remote scripts (scratch copy of index.html)
-//   perf    [--wrap off] [--root dir]  2 MiB paste: time to list rendered, long tasks (frames forced by the canvas)
+//   perf    [--wrap off]     2 MiB paste: time to list rendered, long tasks (frames forced by the canvas)
 //   hostile                  stubbed fetch returns hostile JSON; the card must render inert, clipped text
 //   a11y                     reduced-motion and 200 % zoom emulation checks
+// Every scenario takes --root <dir> to test another copy of the app (default: this checkout).
 import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, writeFile, rm, cp, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -18,6 +19,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+let APP = ROOT; // the checkout under test (--root): index.html and samples/ are read from here
 const BINARIES = { chromium: '/usr/bin/chromium', brave: '/usr/bin/brave' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -101,7 +103,7 @@ function consoleLog(cdp) {
   return out;
 }
 
-async function openApp(cdp, file = join(ROOT, 'index.html')) {
+async function openApp(cdp, file = join(APP, 'index.html')) {
   await cdp.send('Page.enable');
   await cdp.send('Network.enable');
   await cdp.send('Runtime.enable');
@@ -173,7 +175,7 @@ async function matrix(b, opts) {
   const logs = consoleLog(cdp);
   await openApp(cdp);
   const onLoad = net.count;
-  await paste(cdp, await readFile(join(ROOT, 'samples/NXI_mixed-sample.txt'), 'utf8'));
+  await paste(cdp, await readFile(join(APP, 'samples/NXI_mixed-sample.txt'), 'utf8'));
   const list = await evaluate(cdp, `({ rows: document.querySelectorAll('#iocs li.ioc').length, count: document.getElementById('iocs').dataset.count })`);
   const afterPaste = net.count;
   const results = [];
@@ -253,7 +255,7 @@ async function staticChecks(b) {
   await openApp(cdp);
   await sleep(1500);
   const steps = { load: net.count };
-  await paste(cdp, await readFile(join(ROOT, 'samples/NXI_mixed-sample.txt'), 'utf8'));
+  await paste(cdp, await readFile(join(APP, 'samples/NXI_mixed-sample.txt'), 'utf8'));
   steps.paste = net.count;
   await evaluate(cdp, `(async () => {
     for (const id of ['btn-defanged', 'btn-raw', 'toggle-theme', 'toggle-theme', 'btn-copy', 'toggle-sound', 'toggle-sound']) document.getElementById(id).click();
@@ -267,8 +269,8 @@ async function staticChecks(b) {
 
   // CSP: a scratch copy of the app with an inline script, an inline handler and a remote script must block all three.
   const dir = await mkdtemp(join(tmpdir(), 'nxi-csp-'));
-  await cp(join(ROOT, 'src'), join(dir, 'src'), { recursive: true });
-  const html = (await readFile(join(ROOT, 'index.html'), 'utf8')).replace('</body>',
+  await cp(join(APP, 'src'), join(dir, 'src'), { recursive: true });
+  const html = (await readFile(join(APP, 'index.html'), 'utf8')).replace('</body>',
     '<script>window.__inline = 1;</script><img src="nope.png" onerror="window.__handler = 1">' +
     '<script src="https://example.com/x.js"></script><div id="h"></div></body>');
   await writeFile(join(dir, 'index.html'), html);
@@ -304,7 +306,7 @@ async function perf(b, opts) {
   const { cdp } = b;
   await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__long = [];
     new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__long.push(Math.round(e.duration)))).observe({ type: 'longtask', buffered: true });` });
-  await openApp(cdp, join(opts.root || ROOT, 'index.html'));
+  await openApp(cdp);
   if (opts.wrap) await evaluate(cdp, `document.getElementById('memo').setAttribute('wrap', ${JSON.stringify(opts.wrap)})`);
   const text = twoMiB();
   await evaluate(cdp, `window.__text = ${JSON.stringify(text)}; true`);
@@ -373,7 +375,7 @@ async function hostile(b) {
 async function a11y(b) {
   const { cdp } = b;
   await openApp(cdp);
-  await paste(cdp, await readFile(join(ROOT, 'samples/NXI_mixed-sample.txt'), 'utf8'));
+  await paste(cdp, await readFile(join(APP, 'samples/NXI_mixed-sample.txt'), 'utf8'));
   const out = {};
   await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await sleep(500);
@@ -399,12 +401,12 @@ async function a11y(b) {
 // ---------------------------------------------------------------- main
 const [which, scenario = 'matrix', ...rest] = process.argv.slice(2);
 const bin = BINARIES[which] || which;
-if (!bin || !existsSync(bin)) { console.error('usage: node scripts/qa_browser.mjs <chromium|brave|path> <matrix|links|static|perf|hostile|a11y> [--iocs a,b] [--wrap off]'); process.exit(2); }
+if (!bin || !existsSync(bin)) { console.error('usage: node scripts/qa_browser.mjs <chromium|brave|path> <matrix|links|static|perf|hostile|a11y> [--iocs a,b] [--wrap off] [--root dir]'); process.exit(2); }
 const opts = {};
 for (let i = 0; i < rest.length; i += 2) {
   if (rest[i] === '--iocs') opts.iocs = rest[i + 1].split(',');
   if (rest[i] === '--wrap') opts.wrap = rest[i + 1];
-  if (rest[i] === '--root') opts.root = resolve(rest[i + 1]); // perf: measure another checkout (e.g. main, as a baseline)
+  if (rest[i] === '--root') APP = resolve(rest[i + 1]); // test another checkout or an unzipped release (perf baseline: main)
 }
 const SCENARIOS = { matrix, links, static: staticChecks, perf, hostile, a11y };
 const b = await launch(bin);

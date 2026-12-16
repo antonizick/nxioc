@@ -118,6 +118,12 @@ Every section object (except `resolved`) also has `from` (field → source id) a
 - **Card stability across re-renders.** `IocList.render` calls `NXI.card.holdScroll()` (scroll events within 150 ms do not dismiss), restores `#iocs.scrollTop`, and finally calls `NXI.card.syncList(findRow)`, which repoints the card's row to the new node for the same value (or null) and repaints Add buttons. `KEEP_OPEN` adds `.added-remove`.
 - **No network, no storage.** Add, ✕, Delete and the re-renders make no request and write nothing (verified with resource timings and the lookup queue's counters, 2026-12-15 18:12 CST).
 
+## Hardening (Phase 07, ADR-0021)
+- **Card limits** (`card.js`, view model only; the cache keeps what the source returned): `clip()` cuts a value to `MAX_TEXT` 200 characters with `…`; `itemsRow(label, values, visible)` shows up to `ITEMS_VISIBLE` 50 values and at most `VISIBLE_CHARS` 600 characters inline, the rest up to `ITEMS_MAX` 500 in the "N more" `<details>`, and sets `omitted` (rendered "(N more not shown)") beyond that. `withAdd` receives the full list, so the Add button still sees every value.
+- **Lookup limits** (`lookup.js`): a body longer than `config.maxResponseChars` (2,000,000, settable via `configure`) resolves `{ ok: false, reason: 'too-large' }` without parsing; `uniq` uses a `Set`; `indicators()` lists at most 6 tags then "+N more tags".
+- **Memo wrap** (`app.js` `bindMemo`): the `input` handler sets `wrap="off"` on the memo synchronously when `value.length > NOWRAP_CHARS` (256 KiB) and `soft` otherwise (`NXI.app.memoWrap`), so a huge paste is laid out unwrapped from its first frame.
+- **QA harness** `scripts/qa_browser.mjs` (dev-only, zero dependencies, not in CI): launches headless Chromium or Brave with a throwaway profile, opens `index.html` over `file://` and drives it over the DevTools protocol (Node's built-in `WebSocket`). Scenarios `matrix`, `links`, `static`, `perf`, `hostile`, `a11y`; results in `docs/NXI_QA.md`.
+
 ## File layout
 ```
 nxioc/
@@ -151,7 +157,7 @@ nxioc/
 memo `input` (150 ms debounce) → `NXI.extract.extract` (cap → refang → scan → classify → dedupe → group) → `IocList.render` (paged rows, Raw/Defanged) → Copy all. No network request anywhere in this path (S2; verified with DevTools Network in Chromium and Brave). Then: click → `NXI.lookup.run` (skip reserved / live-off; else one global sequential queue, session cache, 8 s timeouts, silent failure; domain → first public A record → IP pipeline) → `onUpdate(entry)` per source → card (progressive sections, `NXI.lookup.indicators`, `NXI.links` launch buttons). Row clicks and Enter are delegated on `#iocs` in `app.js` (`bindRows`; Space toggles selection since Phase 06a); lookups start nowhere else (S2).
 
 ## Security model
-See `docs/NXI_SPECIFICATION.md` §4.3 (S1–S6). Enforced by `scripts/check.mjs` and gitleaks in CI (`.gitleaks.toml`: default rules plus one allowlist entry for a public Snap signing-key ID inside the captured CIRCL fixtures, matched on value and path together). *Threat model: Phase 07.*
+See `docs/NXI_SPECIFICATION.md` §4.3 (S1–S6). Enforced by `scripts/check.mjs` and gitleaks in CI (`.gitleaks.toml`: default rules plus one allowlist entry for a public Snap signing-key ID inside the captured CIRCL fixtures, matched on value and path together). Threat model: [NXI_THREAT_MODEL.md](NXI_THREAT_MODEL.md) (Phase 07); browser QA evidence: [NXI_QA.md](NXI_QA.md).
 
 ## Testing
 `node --test tests/` (`node:test` + `node:vm`, no dependencies) and `node scripts/check.mjs`; CI runs both plus `node scripts/contrast.mjs`.
@@ -161,6 +167,7 @@ See `docs/NXI_SPECIFICATION.md` §4.3 (S1–S6). Enforced by `scripts/check.mjs`
 - `tests/extract.test.mjs` (Phase 03): 97 table cases (each type positive and negative, every R3 form, boundaries), refang, dedupe, grouping, 50 `classifyIp` cases (every range plus public neighbours), defang round-trips, the golden output of `samples/NXI_mixed-sample.txt`, the input cap, hostile inputs, a 1,000-iteration fuzz loop, a 2 MiB performance budget (< 250 ms median) and both clipboard paths with fake `navigator`/`document`.
 - `node scripts/update_tlds.mjs --check` is a manual step (needs network).
 - `tests/card.test.mjs` (Phase 05): `positionCard` (default placement, right/bottom/corner flips, neither side fitting, tiny viewports, a full-viewport grid sweep, sticky sides, malformed input), `buildModel` from entries produced by the real pipeline on captured fixtures (8.8.8.8, example.com with its resolved IP, NXDOMAIN, a private A record, DNS failure, three hash outcomes, every source failing, ipinfo 429, reserved / live-off / cancelled skips, alt values, CPE collapse, malformed entries), formatters, `NXI.audio` with a fake `AudioContext`, and `NXI.app.customLink`. `tests/helpers.mjs` also exports `fakeClock()` and `fakeFetch()` (moved from `lookup.test.mjs`).
+- `tests/hostile.test.mjs` (Phase 07): hostile paste, markup and 5,000-character strings in RDAP/RIPEstat/ipinfo, 10,000 ports, long tags, hostile hostnames never offered to Add, linear normalising of 100,000-element arrays, `__proto__`/`constructor` keys, oversized bodies, launch-template escapes, `memoWrap`.
 - `tests/links.test.mjs` (Phase 04): every IOC type, IPv6, encoding, the `null` IPinfo link for domains and hashes, malformed input.
 - `tests/lookup.test.mjs` (Phase 04): every normaliser against every fixture in `tests/fixtures/` (listed with URLs and capture times in its `README.md`), malformed input, the indicators rule, and the pipeline under a virtual clock and a fake `fetch` that counts concurrency: strict sequencing with the gap, the 8 s timeout on a never-resolving request, failures skipped, `prioritize`, cache replay with zero fetches, the domain → IP chain (public only), NXDOMAIN, reserved/live-off/invalid skips, ipinfo 401/403/429 → hidden, InternetDB 404 → empty, `abortPending`.
 

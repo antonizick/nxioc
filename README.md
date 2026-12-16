@@ -41,16 +41,18 @@ There are **no reputation verdicts or scores** anywhere: VirusTotal needs a key,
 
 ## Known limitations
 - **ipinfo is usually rate-limited without a token.** Keyless calls can answer 401 or 429; the ipinfo rows are then hidden (spec §3.1). It answered 200 for `8.8.8.8` during the Phase 04 capture, so this varies. City-level location comes **only** from ipinfo; the other sources give a country at best.
-- **Hash cards are mostly empty.** CIRCL hashlookup is CORS-blocked for browser pages (ADR-0002), so a hash card usually shows "unavailable from keyless source" plus the VirusTotal button. DevTools logs a CORS error on each hash click; you can ignore it. This was observed in Chromium in Phase 05.
+- **Hash cards are mostly empty.** CIRCL hashlookup is CORS-blocked for browser pages (ADR-0002), so a hash card usually shows "unavailable from keyless source" plus the VirusTotal button. DevTools logs a CORS error on each hash click; you can ignore it. Observed in Chromium and Brave in Phase 07 (`AllowOriginMismatch`, [docs/NXI_QA.md](docs/NXI_QA.md)).
 - **Shodan InternetDB rate-limits bursts:** HTTP 429 after about 40 quick lookups from one address (`retry-after` about an hour). Exposure then shows "unavailable" and the Indicators strip has less to go on.
 - **Some TLDs have no RDAP.** `.de` and some other country-code domains return 404 from rdap.org, so the Domain section shows DNS data only.
 - **rdap.org can be slow.** It sometimes takes over 8 s to reach a registry; the RDAP rows are then skipped (seen several times in Phase 05 QA, when the Network section filled from RIPEstat and ipinfo instead). RDAP data quality also varies by registry (some publish no country or event dates).
 - **The `pqc` tag is ignored** by the Indicators rule: it only says the host offers post-quantum TLS and is on most modern HTTPS hosts (ADR-0014).
-- **Brave Shields** may block some sources. To be confirmed in Phase 07.
-- **MD5 and SHA-1 VirusTotal links** use the same `/gui/file/{hash}` form as SHA-256; whether VirusTotal resolves them is pending verification in Phase 07 (ADR-0008).
+- **Brave Shields** (default settings) blocked nothing in Phase 07: every source answered as in Chromium. Aggressive tracker blocking was not tested.
+- **MD5 and SHA-1 VirusTotal links** use the same `/gui/file/{hash}` form as SHA-256; VirusTotal redirects them to the file's SHA-256 report (verified in Phase 07, ADR-0008).
 - **Bare file-like names are skipped.** `readme.md` or `evil.zip` in plain prose is not extracted, because `.md` and `.zip` are also top-level domains; written defanged (`evil[.]zip`) or as a URL host they are found (ADR-0012).
 - **Input cap:** text beyond 5 MiB is not scanned (a notice appears).
-- **Browsers:** Chromium and Brave only.
+- **Very large pastes stop wrapping.** Above 256 KiB the memo scrolls sideways instead of wrapping lines, because the browser's own layout of a wrapped multi-MB text box can freeze the page for seconds (about 5 s for 2 MiB in Brave). A 2 MiB paste then takes about half a second (ADR-0021).
+- **Long or odd API values are shortened on the card:** one value to 200 characters, a list to 50 values or 600 characters with the rest behind "N more" (up to 500), and at most 6 tags in the Indicators strip (ADR-0021).
+- **Browsers:** Chromium and Brave only (tested: Chromium 155, Brave 156, over `file://` and a local server; [docs/NXI_QA.md](docs/NXI_QA.md)).
 
 ## Privacy and opsec
 - A click sends **only the clicked value** (or, for a domain, its first resolved public IP) to the sources in the table, and only while *Live lookups* is on. The pasted text itself never leaves the page. Requests carry no cookies, no referrer and no custom headers.
