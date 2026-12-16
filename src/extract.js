@@ -1,5 +1,5 @@
 // NXI extract.js: pure extraction: refang, match, classify, dedupe, group, defang -> NXI.extract.
-// No DOM access; loadable in node:vm. Spec §4.2 R2–R7, ADR-0011 (long lists), ADR-0012 (matching rules).
+// No DOM access; loadable in node:vm. Spec §4.2 R2–R7, §4.12 (CIDR), ADR-0011 (long lists), ADR-0012 (matching rules).
 (function (root) {
   'use strict';
   const NXI = (root.NXI = root.NXI || {});
@@ -148,21 +148,85 @@
     return /^[0-9a-f]+$/i.test(v) ? HASH_TYPES[v.length] || null : null;
   }
 
+  // ---------------------------------------------------------------- CIDR blocks (§4.12, ADR-0022, ADR-0012 addendum)
+  const LEN_RE = /^(?:0|[1-9][0-9]{0,2})$/; // decimal, no leading zero
+
+  const ZERO6 = [0, 0, 0, 0, 0, 0, 0, 0];
+
+  function v4String(n) { return [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.'); }
+
+  // The network of an address/len pair: { family, len, network (canonical string), key, reserved }, or null.
+  // address: a valid IPv4 string or IPv6 groups; len: an integer already range-checked by the caller.
+  function v4Net(address, len) {
+    const mask = len === 0 ? 0 : (0xffffffff << (32 - len)) >>> 0;
+    const net = v4String((v4Number(address) & mask) >>> 0);
+    return { family: 4, len: len, network: net, key: 'c4:' + net + '/' + len, reserved: classifyV4(net) };
+  }
+  function v6Net(groups, len) {
+    const g = groups.map(function (x, i) {
+      const keep = Math.max(0, Math.min(16, len - i * 16));
+      return keep === 16 ? x : keep === 0 ? 0 : x & ((0xffff << (16 - keep)) & 0xffff);
+    });
+    return { family: 6, len: len, network: compress6(g), key: 'c6:' + g.join(':') + '/' + len, reserved: classifyV6(g) };
+  }
+  // RFC 5952 text form of 8 groups (longest zero run of 2+ groups becomes "::").
+  function compress6(g) {
+    let best = -1;
+    let bestLen = 1;
+    for (let i = 0; i < 8; i++) {
+      let j = i;
+      while (j < 8 && g[j] === 0) j++;
+      if (j - i > bestLen) { best = i; bestLen = j - i; }
+      if (j > i) i = j - 1;
+    }
+    const hex = g.map(function (x) { return x.toString(16); });
+    if (best === -1) return hex.join(':');
+    return hex.slice(0, best).join(':') + '::' + hex.slice(best + bestLen).join(':');
+  }
+
+  // A standalone "address/len" string -> network info (see v4Net/v6Net) plus the value to show, or null.
+  function parseCidr(value) {
+    const s = String(value == null ? '' : value);
+    const slash = s.indexOf('/');
+    if (slash < 2 || s.indexOf('/', slash + 1) !== -1) return null;
+    const addr = s.slice(0, slash);
+    const lenStr = s.slice(slash + 1);
+    if (!LEN_RE.test(lenStr)) return null;
+    const len = Number(lenStr);
+    if (isIPv4(addr)) return len <= 32 ? Object.assign(v4Net(addr, len), { value: addr + '/' + len }) : null;
+    const g = addr === '::' ? ZERO6 : parseIPv6(addr); // "::" alone is no address, but "::/0" is a network
+    return g && len <= 128 ? Object.assign(v6Net(g, len), { value: addr.toLowerCase() + '/' + len }) : null;
+  }
+
+  // The normalised network of a CIDR value ("203.0.113.45/24" -> "203.0.113.0/24"), or null. Lookups query this form.
+  function cidrNetwork(value) {
+    const c = parseCidr(value);
+    return c ? c.network + '/' + c.len : null;
+  }
+
   function guessType(value) {
     const h = hashType(value);
     if (h) return h;
+    if (value.indexOf('/') !== -1) return 'cidr';
     if (isIPv4(value)) return 'ipv4';
     if (value.indexOf(':') !== -1) return 'ipv6';
     return 'domain';
   }
 
-  // R2: only the last dot is bracketed; IPv6 brackets its last colon; hashes never change.
+  // R2: only the last dot is bracketed; IPv6 brackets its last colon; hashes never change. A CIDR defangs its address
+  // part by the same rule and keeps "/len" (203.0.113[.]0/24, 2001:4860:[:]/32; §4.12).
   // Accepts an Ioc object, or a value string (type inferred unless given).
   function defang(ioc, type) {
     const isStr = typeof ioc === 'string';
     const value = isStr ? ioc : ioc && ioc.value != null ? String(ioc.value) : '';
     const t = isStr ? type || guessType(value) : ioc && ioc.type;
     if (t === 'md5' || t === 'sha1' || t === 'sha256') return value;
+    if (t === 'cidr') {
+      const slash = value.lastIndexOf('/');
+      if (slash === -1) return value;
+      const addr = value.slice(0, slash);
+      return defang(addr, addr.indexOf(':') !== -1 ? 'ipv6' : 'ipv4') + value.slice(slash);
+    }
     const sep = t === 'ipv6' ? ':' : '.';
     const i = value.lastIndexOf(sep);
     return i === -1 ? value : value.slice(0, i) + '[' + sep + ']' + value.slice(i + 1);
@@ -179,7 +243,7 @@
 
   function makeCollector() {
     const seen = new Set();
-    const out = { ips: [], domains: [], hashes: [] };
+    const out = { ips: [], cidrs: [], domains: [], hashes: [] };
     return {
       out: out,
       add: function (group, key, ioc) {
@@ -203,6 +267,35 @@
     if (reserved) ioc.reserved = reserved;
     // Dedupe on the expanded form, so 2001:db8::1 and 2001:DB8:0:0:0:0:0:1 are one IOC (first spelling kept).
     c.add('ips', '6:' + groups.join(':'), ioc);
+  }
+
+  // A CIDR replaces its bare address: value as written (IPv6 lower-cased), deduped on the normalised network.
+  function addCidr(c, info, value) {
+    const ioc = { value: value, type: 'cidr' };
+    if (info.reserved) ioc.reserved = info.reserved;
+    c.add('cidrs', info.key, ioc);
+  }
+
+  // The prefix length written right after a token that ends at "/", or -1. The digits must be a valid decimal (no
+  // leading zero, at most 3 digits) followed by a boundary: not a token character, not another "/", and not "." + an
+  // alphanumeric (so "1.2.3.0/24/" and "1.2.3.0/24.5" are not CIDRs, but "… 1.2.3.0/24." at a sentence end is).
+  function prefixAfter(text, end) {
+    if (text.charCodeAt(end) !== 47) return -1; // '/'
+    let i = end + 1;
+    while (i < text.length && i - end <= 4) {
+      const code = text.charCodeAt(i);
+      if (code < 48 || code > 57) break;
+      i++;
+    }
+    const digits = text.slice(end + 1, i);
+    if (!LEN_RE.test(digits)) return -1;
+    const next = i < text.length ? text.charCodeAt(i) : 32;
+    if (next === 47) return -1;
+    if (next === 46) {
+      const n2 = i + 1 < text.length ? text.charCodeAt(i + 1) : 32;
+      if (n2 < 128 && TOKEN_CHAR[n2] === 1) return -1;
+    } else if (next < 128 && TOKEN_CHAR[next]) return -1;
+    return Number(digits);
   }
 
   function handlePart(c, part, corroborated) {
@@ -255,16 +348,31 @@
     if (after > '\x7f' && WORD_ADJ_RE.test(after)) return;
     const defanged = tok.indexOf(SENTINEL) !== -1;
     const t = defanged ? tok.split(SENTINEL).join('.') : tok;
+    const urlHost = start >= 3 && text.slice(start - 3, start) === '://';
+    // §4.12: "/len" right after an address is a CIDR, except after a URL host (there it starts a path).
+    const len = after === '/' && !urlHost ? prefixAfter(text, end) : -1;
 
     if (t.indexOf(':') !== -1) {
       let v6 = t.replace(/\.+$/, '');
       if (v6.charAt(v6.length - 1) === ':' && v6.slice(-2) !== '::') v6 = v6.slice(0, -1);
-      const g = parseIPv6(v6);
-      if (g) { addIPv6(c, v6.toLowerCase(), g); return; }
+      const g = len !== -1 && v6 === '::' && t === '::' ? ZERO6 : parseIPv6(v6);
+      if (g) {
+        const lower = v6.toLowerCase();
+        if (len !== -1 && len <= 128 && v6 === t) addCidr(c, v6Net(g, len), lower + '/' + len);
+        else addIPv6(c, lower, g);
+        return;
+      }
     }
-    const context = defanged || before === '@' || (start >= 3 && text.slice(start - 3, start) === '://');
+    const context = defanged || before === '@' || urlHost;
     const parts = t.split(':');
-    for (let i = 0; i < parts.length; i++) handlePart(c, parts[i], i === 0 ? context : defanged);
+    const last = parts.length - 1;
+    for (let i = 0; i < parts.length; i++) {
+      if (i === last && len !== -1 && len <= 32) {
+        const p = parts[i].replace(/^[.-]+/, '');
+        if (isIPv4(p)) { addCidr(c, v4Net(p, len), p + '/' + len); continue; }
+      }
+      handlePart(c, parts[i], i === 0 ? context : defanged);
+    }
   }
 
   // Single pass over char codes; only tokens with a '.' or ':' (IP/domain) or 32+ chars (hash) are examined.
@@ -285,24 +393,26 @@
     }
   }
 
-  // R4/R5: returns { ips, domains, hashes, total, truncated }; each group in first-appearance order.
+  // R4/R5, §4.12: returns { ips, cidrs, domains, hashes, total, truncated }; each group in first-appearance order.
   function extract(input) {
     const cut = truncate(String(input == null ? '' : input));
     const text = refangWith(cut.text, SENTINEL);
     const c = makeCollector();
     scan(c, text);
     const out = c.out;
-    out.total = out.ips.length + out.domains.length + out.hashes.length;
+    out.total = out.ips.length + out.cidrs.length + out.domains.length + out.hashes.length;
     out.truncated = cut.truncated;
     return out;
   }
 
-  // The dedupe key extraction uses for an IOC ('4:…', '6:<expanded groups>', 'd:…', 'h:…'); null for anything else.
+  // The dedupe key extraction uses for an IOC ('4:…', '6:<expanded groups>', 'c4:<network>/<len>',
+  // 'c6:<expanded network>/<len>', 'd:…', 'h:…'); null for anything else.
   function iocKey(ioc) {
     const v = ioc && typeof ioc.value === 'string' ? ioc.value : null;
     if (v === null) return null;
     if (ioc.type === 'ipv4') return isIPv4(v) ? '4:' + v : null;
     if (ioc.type === 'ipv6') { const g = parseIPv6(v); return g ? '6:' + g.join(':') : null; }
+    if (ioc.type === 'cidr') { const n = parseCidr(v); return n ? n.key : null; }
     if (ioc.type === 'domain') return 'd:' + v.toLowerCase();
     if (HASH_TYPES[v.length] === ioc.type) return 'h:' + v.toLowerCase();
     return null;
@@ -329,6 +439,13 @@
       if (r) ioc.reserved = r;
       return ioc;
     }
+    if (s.indexOf('/') !== -1) {
+      const n = parseCidr(s);
+      if (!n) return null;
+      const ioc = { value: n.value, type: 'cidr' };
+      if (n.reserved) ioc.reserved = n.reserved;
+      return ioc;
+    }
     const lower = s.toLowerCase();
     if (isDomain(lower)) return { value: lower, type: 'domain' };
     const h = hashType(s);
@@ -336,10 +453,10 @@
     return null;
   }
 
-  // Copy-all text: one IOC per line in display order (IPs, domains, hashes), in the given mode.
+  // Copy-all text: one IOC per line in display order (IPs, CIDRs, domains, hashes), in the given mode.
   function format(result, mode) {
     const lines = [];
-    ['ips', 'domains', 'hashes'].forEach(function (g) {
+    ['ips', 'cidrs', 'domains', 'hashes'].forEach(function (g) {
       const list = result && result[g] ? result[g] : [];
       for (let i = 0; i < list.length; i++) lines.push(mode === 'defanged' ? defang(list[i]) : list[i].value);
     });
@@ -359,5 +476,6 @@
     hashType: hashType,
     classify: classify,
     key: iocKey,
+    cidrNetwork: cidrNetwork,
   };
 })(globalThis);

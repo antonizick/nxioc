@@ -24,10 +24,12 @@ const PREAMBLE = 'SOC please block: ';
   const NOWRAP_CHARS = 256 * 1024;
   const PAGE = 500; // rows rendered per group before "Show N more" (ADR-0011)
   const STATUS_CLEAR_MS = 4000;
-  const GROUPS = [['ips', 'IP addresses'], ['domains', 'Domains'], ['hashes', 'Hashes']];
-  const TYPE_LABELS = { ipv4: 'IPv4', ipv6: 'IPv6', domain: 'domain', md5: 'MD5', sha1: 'SHA-1', sha256: 'SHA-256' };
+  const GROUPS = [['ips', 'IP addresses'], ['cidrs', 'Networks (CIDR)'], ['domains', 'Domains'], ['hashes', 'Hashes']];
+  const TYPE_LABELS = { ipv4: 'IPv4', ipv6: 'IPv6', cidr: 'CIDR', domain: 'domain', md5: 'MD5', sha1: 'SHA-1', sha256: 'SHA-256' };
+  // A CIDR row gets the neutral "broad" marker below these prefix lengths (§4.12; a size cue, never a verdict).
+  const BROAD = { 4: 16, 6: 32 };
   const PREVIEW_CAP = 20; // IOC lines shown in the hover popup; the clipboard always gets the full message
-  const EMPTY_RESULT = { ips: [], domains: [], hashes: [], total: 0, truncated: false };
+  const EMPTY_RESULT = { ips: [], cidrs: [], domains: [], hashes: [], total: 0, truncated: false };
 
   function readPref(key) {
     try { return root.localStorage.getItem(key); } catch (e) { return null; }
@@ -110,6 +112,25 @@ const PREAMBLE = 'SOC please block: ';
     return mode === 'defanged' && NXI.extract ? NXI.extract.defang(ioc) : ioc.value;
   }
 
+  // "1,048,576" without relying on the runtime's locale data.
+  function thousands(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  // Size of a CIDR value for its row title and "broad" marker (§4.12): { len, family, text, broad }, or null.
+  // IPv4 counts addresses ("/13 · 524,288 addresses"); IPv6 gives a power of two ("/32 · 2^96 addresses").
+  function cidrSize(value) {
+    const m = /^([0-9a-f:.]+)\/(\d{1,3})$/i.exec(typeof value === 'string' ? value : '');
+    if (!m) return null;
+    const family = m[1].indexOf(':') !== -1 ? 6 : 4;
+    const len = Number(m[2]);
+    const bits = (family === 4 ? 32 : 128) - len;
+    if (bits < 0) return null;
+    let count;
+    if (bits === 0) count = '1 address';
+    else if (family === 4) count = thousands(Math.pow(2, bits)) + ' addresses';
+    else count = '2^' + bits + ' addresses';
+    return { len: len, family: family, text: '/' + len + ' \u00b7 ' + count, broad: len < BROAD[family] };
+  }
+
   // ================================================================ block message (pure; tested in node:vm)
   // Line 1 of the message: the preamble without trailing whitespace ('' when none is set).
   function preambleLine(preamble) {
@@ -138,7 +159,7 @@ const PREAMBLE = 'SOC please block: ';
 
   // Selected IOCs, keyed by lower-cased value (extraction dedupes case-insensitively). In memory only (S2, S4).
   // setResult() keeps the selections still present in a new extraction and drops the rest;
-  // selected() returns them in list order (IPs, domains, hashes, as rendered), not click order.
+  // selected() returns them in list order (IPs, CIDRs, domains, hashes, as rendered), not click order.
   function createSelection() {
     const keys = new Set();
     let result = EMPTY_RESULT;
@@ -171,12 +192,12 @@ const PREAMBLE = 'SOC please block: ';
   }
 
   // ================================================================ added IOCs (pure; tested in node:vm; ADR-0020)
-  // IOCs added from a card (Hostnames, A records). In memory only (S4): kept across memo edits, cleared by an emptied
+  // IOCs added from a card (Hostnames, A records, CIDR). In memory only (S4): kept across memo edits, cleared by an emptied
   // memo or a reload. Each value is validated and normalised with NXI.extract.classify (third-party data is untrusted)
   // and deduped with extraction's own keys (NXI.extract.key) against the last extracted result and earlier adds.
   // merge(extracted) remembers that result, drops any added value the extraction now contains (extracted wins), and
   // returns a new result: each group's extracted rows followed by its added rows, in the order they were added.
-  const GROUP_OF = { ipv4: 'ips', ipv6: 'ips', domain: 'domains', md5: 'hashes', sha1: 'hashes', sha256: 'hashes' };
+  const GROUP_OF = { ipv4: 'ips', ipv6: 'ips', cidr: 'cidrs', domain: 'domains', md5: 'hashes', sha1: 'hashes', sha256: 'hashes' };
   function createAdded() {
     const items = [];      // added IOC objects, insertion order
     const keys = new Set(); // their dedupe keys
@@ -192,11 +213,14 @@ const PREAMBLE = 'SOC please block: ';
     function keyOfValue(value) { const ioc = X().classify(value); return ioc ? X().key(ioc) : null; }
     function drop(i) { keys.delete(X().key(items[i])); items.splice(i, 1); }
     return {
-      // candidates: strings; origin: { from, field }. -> { added: [ioc…], skipped: { duplicate, invalid } }
+      // candidates: strings; origin: { from, field, sources? }. sources (optional) maps a candidate's normalised value
+      // to the label of the data source it came from (CIDR rows, where sources can disagree; ADR-0022 #4).
+      // -> { added: [ioc…], skipped: { duplicate, invalid } }
       add: function (candidates, origin) {
         const o = origin || {};
         const from = typeof o.from === 'string' ? o.from : '';
         const field = typeof o.field === 'string' ? o.field : '';
+        const sources = o.sources && typeof o.sources === 'object' ? o.sources : null;
         const out = { added: [], skipped: { duplicate: 0, invalid: 0 } };
         (Array.isArray(candidates) ? candidates : []).forEach(function (c) {
           const ioc = X().classify(c);
@@ -204,6 +228,8 @@ const PREAMBLE = 'SOC please block: ';
           if (!k) { out.skipped.invalid++; return; }
           if (baseKeys.has(k) || keys.has(k)) { out.skipped.duplicate++; return; }
           ioc.added = { from: from, field: field };
+          const src = sources && Object.prototype.hasOwnProperty.call(sources, ioc.value) ? sources[ioc.value] : null;
+          if (typeof src === 'string' && src) ioc.added.source = src;
           keys.add(k);
           items.push(ioc);
           out.added.push(ioc);
@@ -228,7 +254,7 @@ const PREAMBLE = 'SOC please block: ';
         const out = {};
         GROUPS.forEach(function (g) { out[g[0]] = (base[g[0]] || []).slice(); });
         items.forEach(function (ioc) { out[GROUP_OF[ioc.type]].push(ioc); });
-        out.total = out.ips.length + out.domains.length + out.hashes.length;
+        out.total = GROUPS.reduce(function (n, g) { return n + out[g[0]].length; }, 0);
         out.truncated = !!base.truncated;
         out.added = items.length;
         return out;
@@ -261,9 +287,21 @@ const PREAMBLE = 'SOC please block: ';
       mark.title = ioc.reserved;
       li.appendChild(mark);
     }
+    const size = ioc.type === 'cidr' ? cidrSize(ioc.value) : null;
+    if (size) {
+      li.title = size.text;
+      if (size.broad) {
+        li.setAttribute('data-broad', 'true');
+        const mark = el('span', 'marker broad-marker', 'broad');
+        mark.title = 'Broad range: ' + size.text;
+        mark.appendChild(el('span', 'offscreen', ' (' + size.text + ')'));
+        li.appendChild(mark);
+      }
+    }
     if (ioc.added) {
       const from = ioc.added.from;
-      const where = 'Added from the ' + from + ' card' + (ioc.added.field ? ' (' + ioc.added.field + ')' : '');
+      const detail = [ioc.added.field, ioc.added.source].filter(Boolean).join(', ');
+      const where = 'Added from the ' + from + ' card' + (detail ? ' (' + detail + ')' : '');
       li.setAttribute('data-added-from', from);
       const mark = el('span', 'added-marker', 'added');
       mark.title = where;
@@ -687,7 +725,7 @@ const PREAMBLE = 'SOC please block: ';
     copyText: copyText, fallbackCopy: fallbackCopy, customLink: customLink, PAGE: PAGE,
     PREAMBLE: PREAMBLE, PREVIEW_CAP: PREVIEW_CAP,
     preambleLine: preambleLine, blockMessage: blockMessage, blockPreview: blockPreview, createSelection: createSelection,
-    createAdded: createAdded, memoWrap: memoWrap, NOWRAP_CHARS: NOWRAP_CHARS,
+    createAdded: createAdded, memoWrap: memoWrap, NOWRAP_CHARS: NOWRAP_CHARS, cidrSize: cidrSize, BROAD: BROAD,
   };
   if (root.document && typeof root.document.getElementById === 'function' && root.document.getElementById('memo')) init();
 })(globalThis);
