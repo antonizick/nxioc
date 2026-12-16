@@ -238,6 +238,15 @@ test('CIDR card: RDAP + RIPEstat with a literal "/", Location (country) and Netw
   assert.doesNotMatch(JSON.stringify(m), /score|verdict|malicious|clean/i);
 });
 
+test('CIDR card with no verified launch page (IPv6, /13): no links, the reputation block says why', () => {
+  const { C } = setup([]);
+  for (const v of ['2001:4860::/32', '172.64.0.0/13']) {
+    const m = plain(C.buildModel(X.classify(v), { status: 'done', sections: {}, sources: {} }));
+    assert.deepEqual(m.links, { vt: null, ipinfo: null }, v);
+    assert.equal(m.reputation, 'No reputation page for ranges; open an address from the range instead');
+  }
+});
+
 test('CIDR lookups: host bits are normalised in the URL; IPv6 keeps ":" and "/" literal; replay is cached', async () => {
   const { L, clock, ff } = setup(net24);
   L.run({ type: 'cidr', value: '8.8.8.77/24' });
@@ -273,15 +282,19 @@ test('CIDR lookups: reserved, invalid and Live-off ranges make no request; the r
   assert.equal(ff.log.length, 0);
 });
 
-test('launch links: a CIDR never yields a VT link; its IPinfo link stays inside the fixed template', () => {
+test('launch links: a CIDR never yields a VT link; IPinfo only for IPv4 /8, /16, /24, inside the fixed template', () => {
   const NXI = loadNXI(FILES);
   assert.equal(NXI.links.vt({ type: 'cidr', value: '8.8.8.0/24' }), null);
-  assert.equal(NXI.links.ipinfo({ type: 'cidr', value: '2001:4860:4860::8888/32' }), 'https://ipinfo.io/ips/2001:4860::/32');
+  assert.equal(NXI.links.ipinfo({ type: 'cidr', value: '8.8.0.0/16' }), 'https://ipinfo.io/ips/8.8.0.0/16');
+  assert.equal(NXI.links.ipinfo({ type: 'cidr', value: '8.1.2.3/8' }), 'https://ipinfo.io/ips/8.0.0.0/8');
+  for (const v of ['2001:4860:4860::8888/32', '2001:4860::/48', '172.64.0.0/13', '8.8.8.0/25', '8.8.8.0/23', '8.8.8.8/32', '0.0.0.0/0']) {
+    assert.equal(NXI.links.ipinfo({ type: 'cidr', value: v }), null, v); // ipinfo answers 404 for these (docs/NXI_QA.md)
+  }
   for (const v of ['../../evil/24', '8.8.8.0/24?x=1', '8.8.8.0/24#f', 'javascript:alert(1)/24', '8.8.8.0/33', '//evil.example/8']) {
     assert.equal(NXI.links.ipinfo({ type: 'cidr', value: v }), null, v);
   }
   const href = NXI.links.ipinfo({ type: 'cidr', value: '203.0.113.45/24' });
   assert.equal(new URL(href).host, 'ipinfo.io');
-  assert.match(href, /^https:\/\/ipinfo\.io\/ips\/[0-9a-f.:]+\/\d{1,3}$/);
+  assert.match(href, /^https:\/\/ipinfo\.io\/ips\/[0-9.]+\/(8|16|24)$/);
   assert.doesNotMatch(href.split('/').pop(), /[/?#]/);
 });
