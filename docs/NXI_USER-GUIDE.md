@@ -3,7 +3,7 @@
 A walkthrough for analysts. The [README](../README.md) has the short version, the live-vs-link-out table and the limitations.
 
 ## 1. The three panes
-1. **Memo (left).** Paste anything. Nothing is sent anywhere and your text is never rewritten.
+1. **Memo (left).** Paste anything. Nothing is sent anywhere and your text is never rewritten. Above 256 KiB of text the memo stops wrapping lines and scrolls sideways, which keeps a multi-megabyte paste from freezing the page (ADR-0021).
 2. **Extracted IOCs (middle).** IPs, Domains and Hashes, with counts, de-duplicated, in order of first appearance. Groups longer than 500 rows show a "Show N more" button; Copy all always copies the full list. Private and reserved addresses carry a marker. Each row starts with a checkbox that selects it for the block message; selected rows get a tick, an accent bar on the left and a tinted fill. Above the list sits the two-line **preamble pane** (see "Block message" below).
 3. **Buttons (right).** **Raw** and **Defanged** (one is always active) and **Copy all**, which copies the visible list in the current mode, one IOC per line. The line under the list announces counts and copy results.
 
@@ -50,7 +50,7 @@ Top to bottom:
    - IP: **Location** (flag and country, plus city and region only when ipinfo answers), **Network** (ASN, organisation, CIDR, allocation, RIR), **Exposure** (ports, hostnames, CPEs, tags, CVE count). The Hostnames row has an **Add** button (see "IOCs added from a card").
    - Domain: **Domain** (A, MX, NS records, registrar, created and expiry dates, age, status), then **Resolves to** (its A records, with an **Add** button), the first public IP address with its own Location, Network and Exposure.
    - Hash: **Hash** (known-file status from CIRCL).
-   Where two sources disagree, both values are shown with their source; they are never merged. Small footnotes name the source of each section.
+   Where two sources disagree, both values are shown with their source; they are never merged. Small footnotes name the source of each section. Very long answers are shortened for display: a value to 200 characters (ending in …), a list to its first 50 values or 600 characters with the rest under "N more" (up to 500, then "(N more not shown)"), and the Indicators strip to 6 tags plus "+N more tags" (ADR-0021).
 4. **Reputation block.** Always the neutral text "Reputation checks live on VirusTotal". There is no score or verdict because a keyless lookup of one is impossible.
 5. **Launch buttons.** **VirusTotal** (every type) and **IPinfo** (IPs only) open the public page for the raw value in a new tab (`rel="noopener noreferrer"`). They are the same whether live lookups are on or off.
 

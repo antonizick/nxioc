@@ -30,3 +30,10 @@ Any new feature or fix beyond release mechanics (raise `/phase-add` instead).
 
 ## Phase-specific docs
 CHANGELOG, README (version and download), `docs/NXI_FINAL-REPORT.md`, plan Definition of done, vault note. Then the standard close-out checklist.
+
+## Phase 07 note (2026-12-15 18:54 CST)
+- Deviations for the final report: ADR-0002 (CIRCL CORS, observed), ADR-0008 (MD5/SHA-1 VT links, **Accepted**: VT redirects them to the SHA-256 report), ADR-0010 (CSP, enforcement re-verified) and **ADR-0021** (card clipping, response cap, memo stops wrapping above 256 KiB; spec §4.11). Evidence: `docs/NXI_QA.md`, `docs/NXI_THREAT_MODEL.md`.
+- Release-zip check: `node scripts/qa_browser.mjs chromium static --root <unzipped folder>` (and `brave`) opens the unzipped `index.html` over `file://` headlessly and reports requests, console and the CSP probe; the double-click check by hand still applies. The harness lives in `scripts/`, which is not in the zip.
+- Changelog `[Unreleased]` already has a **Security** section (Phase 07); keep it when moving to `[1.0.0]`.
+- Deferred follow-ups to list under Known limitations or future work in the final report: screen-reader pass (none installed), GitHub private vulnerability reporting (a repo setting for Nick), "Clear selection" / "clear all added" controls and Add on Nameservers/MX (out of scope, ADR-0019/0020), paging reset after a re-render (ADR-0011 behaviour), bare `evil.zip` in prose (ADR-0012).
+
