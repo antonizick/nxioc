@@ -12,7 +12,7 @@ const values = (text) => {
   const r = X.extract(text);
   return plain({ ips: r.ips.map((i) => i.value), domains: r.domains.map((i) => i.value), hashes: r.hashes.map((i) => i.value) });
 };
-const all = (text) => { const v = values(text); return [...v.ips, ...v.domains, ...v.hashes]; };
+const all = (text) => { const v = values(text); return [...v.ips, ...plain(X.extract(text).cidrs.map((i) => i.value)), ...v.domains, ...v.hashes]; };
 
 const MD5 = 'd41d8cd98f00b204e9800998ecf8427e';
 const SHA1 = 'da39a3ee5e6b4b0d3255bfef95601890afd80709';
@@ -29,7 +29,7 @@ const CASES = [
   ['"9.9.9.9"', ['9.9.9.9']],
   ['8.8.8.8.', ['8.8.8.8']],
   ['8.8.8.8:53', ['8.8.8.8']],
-  ['10.0.0.1/24', ['10.0.0.1']],
+  ['10.0.0.1/24', ['10.0.0.1/24']], // a CIDR since Phase 07a (§4.12); more CIDR cases in cidr.test.mjs
   ['src:192.0.2.1 dst:198.51.100.2', ['192.0.2.1', '198.51.100.2']],
   ['198.51.100.1-198.51.100.20', ['198.51.100.1', '198.51.100.20']],
   ['line one\n203.0.113.5\nline three', ['203.0.113.5']],
@@ -52,7 +52,7 @@ const CASES = [
   ['[2001:db8::1]:443', ['2001:db8::1']],
   ['::ffff:192.0.2.1', ['::ffff:192.0.2.1']],
   ['2001:DB8::ABCD', ['2001:db8::abcd']],
-  ['2001:db8::/32', ['2001:db8::']],
+  ['2001:db8::/32', ['2001:db8::/32']],
   ['addr 2001:db8::5.', ['2001:db8::5']],
   ['addr fe80::2: up', ['fe80::2']],
   // IPv6 negative
@@ -244,13 +244,14 @@ test('golden: samples/NXI_mixed-sample.txt', () => {
     { value: '2001:db8::1', type: 'ipv6', reserved: 'documentation' },
     { value: '171.25.193.25', type: 'ipv4' },
   ]);
+  assert.deepEqual(r.cidrs, [{ value: '198.51.100.0/24', type: 'cidr', reserved: 'documentation' }]); // Phase 07a
   assert.deepEqual(r.domains.map((d) => d.value), [
     'dns.google', 'example.com', 'login.example.org', 'mail.example.net', 'evil.example.net', 'cdn.evil.example.net',
   ]);
   assert.deepEqual(r.hashes, [
     { value: MD5, type: 'md5' }, { value: SHA1, type: 'sha1' }, { value: SHA256, type: 'sha256' },
   ]);
-  assert.equal(r.total, 25);
+  assert.equal(r.total, 26);
   assert.equal(X.format(X.extract(text), 'defanged').split('\n')[5], '198.51.100[.]7');
 });
 
@@ -277,7 +278,7 @@ test('fuzz: 1,000 random byte strings do not throw', () => {
     let s = '';
     for (let j = 0; j < len; j++) s += rnd() < 0.5 ? String.fromCharCode(Math.floor(rnd() * 65536)) : alphabet[Math.floor(rnd() * alphabet.length)];
     const r = X.extract(s);
-    assert.equal(r.total, r.ips.length + r.domains.length + r.hashes.length);
+    assert.equal(r.total, r.ips.length + r.cidrs.length + r.domains.length + r.hashes.length);
   }
 });
 

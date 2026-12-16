@@ -16,6 +16,7 @@ helpdesk@mail.example.net, which is not one of our domains.
 Network indicators (as received from the partner team, already defanged)
 -------------------------------------------------------------------------
 - 198.51.100[.]7     staging server named in the lure
+- 198.51.100.0/24    staging subnet the partner asks us to block as a range
 - 203[.]0[.]113[.]45 second-stage download host
 - evil[.]example[.]net     C2 domain (HTTP beacon every 60 s)
 - cdn.evil.example.net     resolved from the beacon's Host header

@@ -17,7 +17,7 @@
     return !!ioc && (ioc.type === 'ipv4' || ioc.type === 'ipv6') && typeof ioc.value === 'string' && ioc.value !== '';
   }
 
-  // VirusTotal GUI page for any IOC type, or null for an unknown type.
+  // VirusTotal GUI page for any IOC type, or null for an unknown type (and for a CIDR: VT has no range page, §4.12).
   function vt(ioc) {
     if (!ioc || typeof ioc.value !== 'string' || ioc.value === '') return null;
     const v = encodeSegment(ioc.value);
@@ -27,9 +27,16 @@
     return null;
   }
 
-  // IPinfo page for IP addresses; null for domains and hashes (spec §2.2).
+  // IPinfo page for IP addresses, and the range report for a CIDR (https://ipinfo.io/ips/<network>/<len>, verified in
+  // Chromium and Brave in Phase 07a, docs/NXI_QA.md); null for domains and hashes (spec §2.2, §4.12). The CIDR is
+  // normalised by NXI.extract.cidrNetwork; its address part is encoded as a segment and "/<digits>" appended.
   function ipinfo(ioc) {
-    return isIp(ioc) ? 'https://ipinfo.io/' + encodeSegment(ioc.value) : null;
+    if (isIp(ioc)) return 'https://ipinfo.io/' + encodeSegment(ioc.value);
+    if (!ioc || ioc.type !== 'cidr' || typeof ioc.value !== 'string') return null;
+    const X = NXI.extract;
+    const net = X && typeof X.cidrNetwork === 'function' ? X.cidrNetwork(ioc.value) : null;
+    const m = /^(.+)\/(\d{1,3})$/.exec(net || '');
+    return m ? 'https://ipinfo.io/ips/' + encodeSegment(m[1]) + '/' + m[2] : null;
   }
 
   NXI.links = { vt: vt, ipinfo: ipinfo, encodeSegment: encodeSegment };

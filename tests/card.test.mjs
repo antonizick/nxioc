@@ -368,7 +368,7 @@ test('custom header link: shown only for a label of 2+ characters and an absolut
 });
 
 // ---------------------------------------------------------------- Phase 06b: Add on Hostnames and A records (ADR-0020)
-test('Add: the 8.8.8.8 Hostnames row carries an add spec with both hostnames; no other row does', async () => {
+test('Add: the 8.8.8.8 Hostnames row carries an add spec with both hostnames; only the CIDR row also does', async () => {
   const { C, L, clock } = setup(ip8888);
   const ioc = { type: 'ipv4', value: '8.8.8.8' };
   const entry = L.run(ioc);
@@ -377,7 +377,7 @@ test('Add: the 8.8.8.8 Hostnames row carries an add spec with both hostnames; no
   const host = rowOf(sec(m, 'exposure'), 'Hostnames');
   assert.deepEqual(host.add, { field: 'Hostnames', from: '8.8.8.8', candidates: ['dns.google', 'indus.capgemini.com'] });
   const withAdd = m.sections.flatMap((s) => s.rows).filter((r) => r.add).map((r) => r.label);
-  assert.deepEqual(withAdd, ['Hostnames']);
+  assert.deepEqual(withAdd, ['CIDR', 'Hostnames']); // CIDR: Phase 07a, ADR-0022 #4
 });
 
 test('Add: example.com A records get an add spec; Nameservers and MX never do; resolved Hostnames do', async () => {

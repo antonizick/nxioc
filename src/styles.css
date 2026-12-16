@@ -203,6 +203,8 @@ body {
 }
 .ioc:hover .chip, .ioc:focus-visible .chip, .ioc.is-selected .chip { background: var(--panel); }
 .marker { font-size: 0.72rem; color: var(--muted); font-style: italic; }
+/* A CIDR shorter than /16 (IPv4) or /32 (IPv6), §4.12: a neutral size cue in the muted text colour, never a verdict. */
+.broad-marker { font-style: normal; border: 1px dashed var(--muted); border-radius: 999px; padding: 0 6px; line-height: 1.35; }
 /* Added from a card (ADR-0020): violet value, fill and left bar, plus the "added" marker, so colour is not the only cue.
    Selected + added keeps both: the selected fill and blue bar, with the violet bar beside it and the violet value. */
 .ioc.is-added { background: var(--added-soft); box-shadow: inset 3px 0 0 var(--added); }
