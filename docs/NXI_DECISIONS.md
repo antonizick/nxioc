@@ -23,6 +23,7 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 | ADR-0017 | 2026-12-15 14:23 CST | Card interaction details: display/header controls keep the card open, same-row click toggles, Tab trap, scroll grace, layout-size positioning | Accepted | 05 |
 | ADR-0018 | 2026-12-15 14:23 CST | Owner-configured header link button (label and URL set at the top of `src/app.js`) | Accepted | 05 |
 | ADR-0019 | 2026-12-15 16:51 CST | Block message, row selection and click-to-copy: click copies and opens the card, row checkbox selects, one IOC per line, follows Raw/Defanged, `PREAMBLE` constant | Accepted (intake; implemented 2026-12-15 17:01 CST, Phase 06a) | 06a |
+| ADR-0020 | 2026-12-15 17:58 CST | Add IOCs from the card to the list: one "Add" per Hostnames / A records row, added IOCs in their type group with a distinct non-verdict colour and provenance marker, kept until removed (✕) or the memo is emptied | Accepted (intake) | 06b |
 
 ---
 
@@ -191,3 +192,25 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 - **Selection key:** the lower-cased value, matching extraction's case-insensitive dedupe, so `Evil.Example.Net` and `evil.example.net` count as one selection across re-extractions.
 - **State:** `createSelection()` in `app.js` (pure, tested in `node:vm`); the page exposes a read-only `NXI.selection` (`count()`, `values()`, `message()`). No "Clear" button was added (follow-up if wanted).
 
+
+## ADR-0020: Add IOCs discovered on the card to the IOC list
+**Recorded.** 2026-12-15 17:58 CST (intake for Phase 06b, `/phase-add`; decisions by Nick)
+**Context.** A lookup card often shows more indicators than the one clicked: the Exposure section lists InternetDB **Hostnames** for an IP (and for a domain's resolved IP), and a domain's **Resolves to** section lists its **A records**. Nick wants an "Add" button next to these so the values join the "Extracted IOCs" list, shown in a different colour to mark where they came from, and then behave like any other IOC there (card, copy, selection, block message, Raw/Defanged, Copy all). The list is rebuilt from the memo on every edit (`bindMemo` → `IocList.render`), so added IOCs need their own in-memory store that survives re-extraction.
+**Options considered.**
+| Topic | Option | Pros | Cons |
+|---|---|---|---|
+| Fields | Hostnames + A records (chosen) | The values an analyst usually wants to pivot on or block | Nameservers/MX not addable |
+| Fields | Also Nameservers and MX | Complete | Mostly shared, benign infrastructure; noise in a block list |
+| Granularity | One Add per row (chosen) | Matches the request; one target; simplest card | Adds every value in the row; unwanted ones are removed in the list |
+| Granularity | Per-value "+" or both | Precise | Busier card, many small targets |
+| Placement | In the type group, after the extracted rows (chosen) | Groups, counts and list-order block messages stay by type | Separation is by colour and marker only |
+| Placement | Separate "Added from cards" group | Very clear separation | Mixes IPs and domains; breaks type grouping |
+| Lifetime | Kept across memo edits; ✕ removes one; emptying the memo clears all; reload clears (chosen) | Work is not lost on an edit; easy undo; a clean slate is one gesture away | One more control per added row |
+| Lifetime | Until ✕ or reload only / dropped on any memo edit | Simpler | Stale rows after clearing / work lost on a typo fix |
+**Decision.**
+1. **Fields.** Only card rows labelled **Hostnames** (Exposure, InternetDB; on IP cards and in a domain card's resolved-IP Exposure) and **A record(s)** (Resolves to, domain cards) get an Add control. Nameservers, MX and every other field do not.
+2. **Granularity.** **One "Add" button per row**, which adds every value in that row that passes the extractor's own checks (`NXI.extract.isIPv4`/`isIPv6`/`isDomain`, so the TLD snapshot applies) and is not already in the list. Invalid values are never added.
+3. **Placement and look.** Added IOCs appear **in their type group** (IP addresses, Domains) **after** the extracted rows of that group, in a distinct colour (a new CSS variable pair, AA in both themes, never red/amber/green or any verdict-like hue, and never colour-only) with a small marker naming the origin (for example "added · via 8.8.8.8 Hostnames"). Group counts include them.
+4. **Lifetime.** Added IOCs live **in memory only** (S4: never `localStorage`). They persist across memo edits, each added row has a **✕** that removes it, emptying the memo entirely clears all of them, and a reload clears them.
+5. **Same behaviour.** Once added, a row is a normal IOC row: click/Enter copies and opens its card (lookups only on click, S2), Space and the checkbox select it for the block message, Raw/Defanged applies, Copy all and the block message include it in list order.
+**Consequences.** Phase 06b implements this; defaults it settles (dedupe against extracted values, provenance text, keeping the open card open and its row reference valid across the list update, button states) go into a Phase 06b addendum here, with a spec amendment §4.10. The trust boundary "API response → IOC list" is new: values come from third-party JSON, so they are validated by the extractor and rendered with `textContent` only (S1). Phase 07's threat model and keyboard/a11y pass cover the Add button, added rows and their ✕.
