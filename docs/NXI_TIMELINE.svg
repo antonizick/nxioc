@@ -1,107 +1,119 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="528" viewBox="0 0 1200 528" role="img" aria-labelledby="tl-title tl-desc" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, sans-serif" data-timeline-format="1">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="556" viewBox="0 0 1200 556" role="img" aria-labelledby="tl-title tl-desc" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, sans-serif" data-timeline-format="1">
 <title id="tl-title">NXI timeline</title>
-<desc id="tl-desc">Planning and build timeline of NXI, as of 2026-12-15 18:15 CST. 3 working session(s); 9 phase(s) complete, 0 in progress, 0 blocked. Phase 01 Repository foundation &amp; governance: started 2026-12-15 06:58 CST, active 1 m. Phase 02 App shell, themes &amp; quality gates: started 2026-12-15 07:20 CST, active 3 m. Phase 03 Extraction core &amp; IOC list: started 2026-12-15 12:22 CST, active 13 m. Phase 03a NXIOC branding &amp; Nx theme: started 2026-12-15 13:29 CST, active 8 m. Phase 04 Keyless lookup engine &amp; launch links: started 2026-12-15 13:51 CST, active 14 m. Phase 05 Popover card UI: started 2026-12-15 14:07 CST, active 16 m. Phase 06 README, usage &amp; limitations: started 2026-12-15 14:45 CST, active 4 m. Phase 06a IOC selection, block message &amp; click-to-copy: started 2026-12-15 16:54 CST, active 8 m. Phase 06b Add card IOCs to the list: started 2026-12-15 18:06 CST, active 9 m.</desc>
+<desc id="tl-desc">Planning and build timeline of NXI, as of 2026-12-15 18:38 CST. 3 working session(s); 9 phase(s) complete, 1 in progress, 0 blocked. Phase 01 Repository foundation &amp; governance: started 2026-12-15 06:58 CST, active 1 m. Phase 02 App shell, themes &amp; quality gates: started 2026-12-15 07:20 CST, active 3 m. Phase 03 Extraction core &amp; IOC list: started 2026-12-15 12:22 CST, active 13 m. Phase 03a NXIOC branding &amp; Nx theme: started 2026-12-15 13:29 CST, active 8 m. Phase 04 Keyless lookup engine &amp; launch links: started 2026-12-15 13:51 CST, active 14 m. Phase 05 Popover card UI: started 2026-12-15 14:07 CST, active 16 m. Phase 06 README, usage &amp; limitations: started 2026-12-15 14:45 CST, active 4 m. Phase 06a IOC selection, block message &amp; click-to-copy: started 2026-12-15 16:54 CST, active 8 m. Phase 06b Add card IOCs to the list: started 2026-12-15 18:06 CST, active 9 m. Phase 07 Hardening, security review &amp; browser QA: started 2026-12-15 18:38 CST, active &lt; 1 m.</desc>
 <style>.card{fill:#fcfcfb;stroke:#d9d8d2}.t1{fill:#0b0b0b}.t2{fill:#52514e}.t3{fill:#6f6d68}.grid{stroke:#e1e0d9}.axis{stroke:#c3c2b7}.brk{fill:#f1f0ec}.brke{stroke:#c3c2b7;fill:none}.ph{fill:#2a78d6}.pl{fill:#1baf7a}.tail{stroke:#2a78d6}.tailpl{stroke:#1baf7a}.hb{fill:#fbe1d6}.hl{stroke:#eb6834}.wo{stroke:#eb6834;fill:none}.ap{stroke:#0b0b0b;fill:none}.sep{stroke:#e1e0d9}text{font-variant-numeric:tabular-nums}@media (prefers-color-scheme: dark){.card{fill:#1a1a19;stroke:#3a3a37}.t1{fill:#f0efec}.t2{fill:#c3c2b7}.t3{fill:#a3a19a}.grid{stroke:#2c2c2a}.axis{stroke:#4a4a46}.brk{fill:#262624}.brke{stroke:#4a4a46;fill:none}.ph{fill:#3987e5}.pl{fill:#199e70}.tail{stroke:#3987e5}.tailpl{stroke:#199e70}.hb{fill:#4a2a1c}.hl{stroke:#d95926}.wo{stroke:#d95926;fill:none}.ap{stroke:#f0efec;fill:none}.sep{stroke:#2c2c2a}}</style>
 <defs><pattern id="tl-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><rect class="hb" width="6" height="6"/><line class="hl" x1="1.5" y1="0" x2="1.5" y2="6" stroke-width="2.4"/></pattern></defs>
-<rect class="card" x="0.5" y="0.5" width="1199" height="527" rx="10"/>
+<rect class="card" x="0.5" y="0.5" width="1199" height="555" rx="10"/>
 <text class="t1" x="24" y="38" font-size="20" font-weight="600">NXI timeline</text>
-<text class="t2" x="24" y="60" font-size="13">Tue 15 Dec 2026 to Tue 15 Dec 2026 · times CST · as of 2026-12-15 18:15 CST</text>
+<text class="t2" x="24" y="60" font-size="13">Tue 15 Dec 2026 to Tue 15 Dec 2026 · times CST · as of 2026-12-15 18:38 CST</text>
 <rect class="ph" x="24.0" y="79" width="18" height="10" rx="3"/>
 <text class="t2" x="48" y="88" font-size="12">Phase (active)</text>
 <rect class="pl" x="149.4624" y="79" width="18" height="10" rx="3"/>
 <text class="t2" x="173.5" y="88" font-size="12">Planning session</text>
+<rect class="ph" x="286.848" y="79" width="12" height="10" rx="3"/>
+<path class="ph" d="M299.8 79l6 5l-6 5z"/>
+<text class="t2" x="310.8" y="88" font-size="12">In progress (to the as-of time)</text>
 <text class="t1" x="300" y="116" font-size="11" font-weight="600">Tue 15 Dec</text>
-<line class="grid" x1="326.1" x2="326.1" y1="142" y2="452" stroke-width="1"/>
-<text class="t3" x="326.1" y="134" font-size="11" text-anchor="middle">06:30</text>
-<line class="grid" x1="413" x2="413" y1="142" y2="452" stroke-width="1"/>
-<text class="t3" x="413" y="134" font-size="11" text-anchor="middle">07:00</text>
-<rect class="brk" x="492.4" y="120" width="76" height="332"/>
-<path class="brke" stroke-width="1" d="M492.4 120L494.4 126L490.4 132L494.4 138L490.4 144L494.4 150L490.4 156L494.4 162L490.4 168L494.4 174L490.4 180L494.4 186L490.4 192L494.4 198L490.4 204L494.4 210L490.4 216L494.4 222L490.4 228L494.4 234L490.4 240L494.4 246L490.4 252L494.4 258L490.4 264L494.4 270L490.4 276L494.4 282L490.4 288L494.4 294L490.4 300L494.4 306L490.4 312L494.4 318L490.4 324L494.4 330L490.4 336L494.4 342L490.4 348L494.4 354L490.4 360L494.4 366L490.4 372L494.4 378L490.4 384L494.4 390L490.4 396L494.4 402L490.4 408L494.4 414L490.4 420L494.4 426L490.4 432L494.4 438L490.4 444L494.4 450L490.4 452"/>
-<path class="brke" stroke-width="1" d="M568.4 120L570.4 126L566.4 132L570.4 138L566.4 144L570.4 150L566.4 156L570.4 162L566.4 168L570.4 174L566.4 180L570.4 186L566.4 192L570.4 198L566.4 204L570.4 210L566.4 216L570.4 222L566.4 228L570.4 234L566.4 240L570.4 246L566.4 252L570.4 258L566.4 264L570.4 270L566.4 276L570.4 282L566.4 288L570.4 294L566.4 300L570.4 306L566.4 312L570.4 318L566.4 324L570.4 330L566.4 336L570.4 342L566.4 348L570.4 354L566.4 360L570.4 366L566.4 372L570.4 378L566.4 384L570.4 390L566.4 396L570.4 402L566.4 408L570.4 414L566.4 420L570.4 426L566.4 432L570.4 438L566.4 444L570.4 450L566.4 452"/>
-<text class="t2" x="530.4" y="134" font-size="10" text-anchor="middle">4 h 59 m idle</text>
-<line class="grid" x1="649.9" x2="649.9" y1="142" y2="452" stroke-width="1"/>
-<text class="t3" x="649.9" y="134" font-size="11" text-anchor="middle">13:00</text>
-<line class="grid" x1="763.2" x2="763.2" y1="142" y2="452" stroke-width="1"/>
-<text class="t3" x="763.2" y="134" font-size="11" text-anchor="middle">14:00</text>
-<rect class="brk" x="865.4" y="120" width="76" height="332"/>
-<path class="brke" stroke-width="1" d="M865.4 120L867.4 126L863.4 132L867.4 138L863.4 144L867.4 150L863.4 156L867.4 162L863.4 168L867.4 174L863.4 180L867.4 186L863.4 192L867.4 198L863.4 204L867.4 210L863.4 216L867.4 222L863.4 228L867.4 234L863.4 240L867.4 246L863.4 252L867.4 258L863.4 264L867.4 270L863.4 276L867.4 282L863.4 288L867.4 294L863.4 300L867.4 306L863.4 312L867.4 318L863.4 324L867.4 330L863.4 336L867.4 342L863.4 348L867.4 354L863.4 360L867.4 366L863.4 372L867.4 378L863.4 384L867.4 390L863.4 396L867.4 402L863.4 408L867.4 414L863.4 420L867.4 426L863.4 432L867.4 438L863.4 444L867.4 450L863.4 452"/>
-<path class="brke" stroke-width="1" d="M941.4 120L943.4 126L939.4 132L943.4 138L939.4 144L943.4 150L939.4 156L943.4 162L939.4 168L943.4 174L939.4 180L943.4 186L939.4 192L943.4 198L939.4 204L943.4 210L939.4 216L943.4 222L939.4 228L943.4 234L939.4 240L943.4 246L939.4 252L943.4 258L939.4 264L943.4 270L939.4 276L943.4 282L939.4 288L943.4 294L939.4 300L943.4 306L939.4 312L943.4 318L939.4 324L943.4 330L939.4 336L943.4 342L939.4 348L943.4 354L939.4 360L943.4 366L939.4 372L943.4 378L939.4 384L943.4 390L939.4 396L943.4 402L939.4 408L943.4 414L939.4 420L943.4 426L939.4 432L943.4 438L939.4 444L943.4 450L939.4 452"/>
-<text class="t2" x="903.4" y="134" font-size="10" text-anchor="middle">1 h 58 m idle</text>
-<line class="grid" x1="984" x2="984" y1="142" y2="452" stroke-width="1"/>
-<text class="t3" x="984" y="134" font-size="11" text-anchor="middle">17:00</text>
-<line class="grid" x1="1056.3" x2="1056.3" y1="142" y2="452" stroke-width="1"/>
-<text class="t3" x="1056.3" y="134" font-size="11" text-anchor="middle">17:30</text>
-<line class="grid" x1="1128.6" x2="1128.6" y1="142" y2="452" stroke-width="1"/>
-<text class="t3" x="1128.6" y="134" font-size="11" text-anchor="middle">18:00</text>
+<line class="grid" x1="325.1" x2="325.1" y1="142" y2="480" stroke-width="1"/>
+<text class="t3" x="325.1" y="134" font-size="11" text-anchor="middle">06:30</text>
+<line class="grid" x1="409" x2="409" y1="142" y2="480" stroke-width="1"/>
+<text class="t3" x="409" y="134" font-size="11" text-anchor="middle">07:00</text>
+<rect class="brk" x="485.6" y="120" width="76" height="360"/>
+<path class="brke" stroke-width="1" d="M485.6 120L487.6 126L483.6 132L487.6 138L483.6 144L487.6 150L483.6 156L487.6 162L483.6 168L487.6 174L483.6 180L487.6 186L483.6 192L487.6 198L483.6 204L487.6 210L483.6 216L487.6 222L483.6 228L487.6 234L483.6 240L487.6 246L483.6 252L487.6 258L483.6 264L487.6 270L483.6 276L487.6 282L483.6 288L487.6 294L483.6 300L487.6 306L483.6 312L487.6 318L483.6 324L487.6 330L483.6 336L487.6 342L483.6 348L487.6 354L483.6 360L487.6 366L483.6 372L487.6 378L483.6 384L487.6 390L483.6 396L487.6 402L483.6 408L487.6 414L483.6 420L487.6 426L483.6 432L487.6 438L483.6 444L487.6 450L483.6 456L487.6 462L483.6 468L487.6 474L483.6 480"/>
+<path class="brke" stroke-width="1" d="M561.6 120L563.6 126L559.6 132L563.6 138L559.6 144L563.6 150L559.6 156L563.6 162L559.6 168L563.6 174L559.6 180L563.6 186L559.6 192L563.6 198L559.6 204L563.6 210L559.6 216L563.6 222L559.6 228L563.6 234L559.6 240L563.6 246L559.6 252L563.6 258L559.6 264L563.6 270L559.6 276L563.6 282L559.6 288L563.6 294L559.6 300L563.6 306L559.6 312L563.6 318L559.6 324L563.6 330L559.6 336L563.6 342L559.6 348L563.6 354L559.6 360L563.6 366L559.6 372L563.6 378L559.6 384L563.6 390L559.6 396L563.6 402L559.6 408L563.6 414L559.6 420L563.6 426L559.6 432L563.6 438L559.6 444L563.6 450L559.6 456L563.6 462L559.6 468L563.6 474L559.6 480"/>
+<text class="t2" x="523.6" y="134" font-size="10" text-anchor="middle">4 h 59 m idle</text>
+<line class="grid" x1="640.3" x2="640.3" y1="142" y2="480" stroke-width="1"/>
+<text class="t3" x="640.3" y="134" font-size="11" text-anchor="middle">13:00</text>
+<line class="grid" x1="749.6" x2="749.6" y1="142" y2="480" stroke-width="1"/>
+<text class="t3" x="749.6" y="134" font-size="11" text-anchor="middle">14:00</text>
+<rect class="brk" x="848.3" y="120" width="76" height="360"/>
+<path class="brke" stroke-width="1" d="M848.3 120L850.3 126L846.3 132L850.3 138L846.3 144L850.3 150L846.3 156L850.3 162L846.3 168L850.3 174L846.3 180L850.3 186L846.3 192L850.3 198L846.3 204L850.3 210L846.3 216L850.3 222L846.3 228L850.3 234L846.3 240L850.3 246L846.3 252L850.3 258L846.3 264L850.3 270L846.3 276L850.3 282L846.3 288L850.3 294L846.3 300L850.3 306L846.3 312L850.3 318L846.3 324L850.3 330L846.3 336L850.3 342L846.3 348L850.3 354L846.3 360L850.3 366L846.3 372L850.3 378L846.3 384L850.3 390L846.3 396L850.3 402L846.3 408L850.3 414L846.3 420L850.3 426L846.3 432L850.3 438L846.3 444L850.3 450L846.3 456L850.3 462L846.3 468L850.3 474L846.3 480"/>
+<path class="brke" stroke-width="1" d="M924.3 120L926.3 126L922.3 132L926.3 138L922.3 144L926.3 150L922.3 156L926.3 162L922.3 168L926.3 174L922.3 180L926.3 186L922.3 192L926.3 198L922.3 204L926.3 210L922.3 216L926.3 222L922.3 228L926.3 234L922.3 240L926.3 246L922.3 252L926.3 258L922.3 264L926.3 270L922.3 276L926.3 282L922.3 288L926.3 294L922.3 300L926.3 306L922.3 312L926.3 318L922.3 324L926.3 330L922.3 336L926.3 342L922.3 348L926.3 354L922.3 360L926.3 366L922.3 372L926.3 378L922.3 384L926.3 390L922.3 396L926.3 402L922.3 408L926.3 414L922.3 420L926.3 426L922.3 432L926.3 438L922.3 444L926.3 450L922.3 456L926.3 462L922.3 468L926.3 474L922.3 480"/>
+<text class="t2" x="886.3" y="134" font-size="10" text-anchor="middle">1 h 58 m idle</text>
+<line class="grid" x1="961.6" x2="961.6" y1="142" y2="480" stroke-width="1"/>
+<text class="t3" x="961.6" y="134" font-size="11" text-anchor="middle">17:00</text>
+<line class="grid" x1="1024.1" x2="1024.1" y1="142" y2="480" stroke-width="1"/>
+<text class="t3" x="1024.1" y="134" font-size="11" text-anchor="middle">17:30</text>
+<line class="grid" x1="1086.6" x2="1086.6" y1="142" y2="480" stroke-width="1"/>
+<text class="t3" x="1086.6" y="134" font-size="11" text-anchor="middle">18:00</text>
+<line class="grid" x1="1149.1" x2="1149.1" y1="142" y2="480" stroke-width="1"/>
+<text class="t3" x="1149.1" y="134" font-size="11" text-anchor="middle">18:30</text>
 <line class="axis" x1="300" x2="1172" y1="142" y2="142" stroke-width="1"/>
 <text class="t1" x="24" y="182" font-size="12" font-weight="600">Planning</text>
 <g id="tl-p00"><title>Planning &amp; spec refinement: 2026-12-15 06:24 CST to 2026-12-15 06:43 CST (19 m)</title>
-<rect class="pl" x="308.7" y="171" width="55.1" height="14" rx="3"/>
+<rect class="pl" x="308.4" y="171" width="53.1" height="14" rx="3"/>
 </g>
-<text class="t2" x="308.7" y="162" font-size="11">00 Planning &amp; spec refinement</text>
+<text class="t2" x="308.4" y="162" font-size="11">00 Planning &amp; spec refinement</text>
 <g id="tl-plan1"><title>Phase 06a inserted: 2026-12-15 16:47 CST to 2026-12-15 16:52 CST (5 m)</title>
-<rect class="pl" x="952.7" y="171" width="12.1" height="14" rx="3"/>
+<rect class="pl" x="934.6" y="171" width="10.4" height="14" rx="3"/>
 </g>
-<text class="t2" x="952.7" y="162" font-size="11">Phase 06a inserted</text>
+<text class="t2" x="934.6" y="162" font-size="11">Phase 06a inserted</text>
 <g id="tl-plan2"><title>Phase 06b inserted: 2026-12-15 17:53 CST to 2026-12-15 18:00 CST (7 m)</title>
-<rect class="pl" x="1111.7" y="171" width="16.9" height="14" rx="3"/>
+<rect class="pl" x="1072" y="171" width="14.6" height="14" rx="3"/>
 </g>
-<text class="t2" x="1111.7" y="162" font-size="11">Phase 06…</text>
+<text class="t2" x="1072" y="162" font-size="11">Phase 06b inse…</text>
 <line class="sep" x1="24" x2="1176" y1="192" y2="192" stroke-width="1"/>
 <text class="t1" x="24" y="210" font-size="12" font-weight="600">01</text>
 <text class="t2" x="58" y="210" font-size="12">Repository foundation &amp; governance</text>
 <g id="tl-p01"><title>Phase 01 Repository foundation &amp; governance, started 2026-12-15 06:58 CST, finished 2026-12-15 06:59 CST, merged 2026-12-15 06:59 CST, active 1 m</title>
-<rect class="ph" x="407.2" y="199" width="4" height="14" rx="3"/>
+<rect class="ph" x="403.4" y="199" width="4" height="14" rx="3"/>
 </g>
-<text class="t2" x="417.2" y="210" font-size="11">1 m</text>
+<text class="t2" x="413.4" y="210" font-size="11">1 m</text>
 <text class="t1" x="24" y="238" font-size="12" font-weight="600">02</text>
 <text class="t2" x="58" y="238" font-size="12">App shell, themes &amp; quality gates</text>
 <g id="tl-p02"><title>Phase 02 App shell, themes &amp; quality gates, started 2026-12-15 07:20 CST, finished 2026-12-15 07:23 CST, merged 2026-12-15 07:23 CST, active 3 m</title>
-<rect class="ph" x="471" y="227" width="8.7" height="14" rx="3"/>
+<rect class="ph" x="464.9" y="227" width="8.4" height="14" rx="3"/>
 </g>
-<text class="t2" x="485.7" y="238" font-size="11">3 m</text>
+<text class="t2" x="479.3" y="238" font-size="11">3 m</text>
 <text class="t1" x="24" y="266" font-size="12" font-weight="600">03</text>
 <text class="t2" x="58" y="266" font-size="12">Extraction core &amp; IOC list</text>
 <g id="tl-p03"><title>Phase 03 Extraction core &amp; IOC list, started 2026-12-15 12:22 CST, finished 2026-12-15 12:35 CST, merged 2026-12-15 12:35 CST, active 13 m</title>
-<rect class="ph" x="578.1" y="255" width="24.6" height="14" rx="3"/>
+<rect class="ph" x="571.1" y="255" width="23.7" height="14" rx="3"/>
 </g>
-<text class="t2" x="608.6" y="266" font-size="11">13 m</text>
+<text class="t2" x="600.8" y="266" font-size="11">13 m</text>
 <text class="t1" x="24" y="294" font-size="12" font-weight="600">03a</text>
 <text class="t2" x="58" y="294" font-size="12">NXIOC branding &amp; Nx theme</text>
 <g id="tl-p03a"><title>Phase 03a NXIOC branding &amp; Nx theme, started 2026-12-15 13:29 CST, finished 2026-12-15 13:37 CST, merged 2026-12-15 13:37 CST, active 8 m</title>
-<rect class="ph" x="704.6" y="283" width="15.1" height="14" rx="3"/>
+<rect class="ph" x="693.1" y="283" width="14.6" height="14" rx="3"/>
 </g>
-<text class="t2" x="725.8" y="294" font-size="11">8 m</text>
+<text class="t2" x="713.7" y="294" font-size="11">8 m</text>
 <text class="t1" x="24" y="322" font-size="12" font-weight="600">04</text>
 <text class="t2" x="58" y="322" font-size="12">Keyless lookup engine &amp; launch links</text>
 <g id="tl-p04"><title>Phase 04 Keyless lookup engine &amp; launch links, started 2026-12-15 13:51 CST, finished 2026-12-15 14:05 CST, merged 2026-12-15 14:05 CST, active 14 m</title>
-<rect class="ph" x="746.2" y="311" width="26.4" height="14" rx="3"/>
+<rect class="ph" x="733.2" y="311" width="25.5" height="14" rx="3"/>
 </g>
-<text class="t2" x="778.6" y="322" font-size="11">14 m</text>
+<text class="t2" x="764.7" y="322" font-size="11">14 m</text>
 <text class="t1" x="24" y="350" font-size="12" font-weight="600">05</text>
 <text class="t2" x="58" y="350" font-size="12">Popover card UI</text>
 <g id="tl-p05"><title>Phase 05 Popover card UI, started 2026-12-15 14:07 CST, finished 2026-12-15 14:23 CST, merged 2026-12-15 14:23 CST, active 16 m</title>
-<rect class="ph" x="776.4" y="339" width="30.2" height="14" rx="3"/>
+<rect class="ph" x="762.3" y="339" width="29.1" height="14" rx="3"/>
 </g>
-<text class="t2" x="812.7" y="350" font-size="11">16 m</text>
+<text class="t2" x="797.5" y="350" font-size="11">16 m</text>
 <text class="t1" x="24" y="378" font-size="12" font-weight="600">06</text>
 <text class="t2" x="58" y="378" font-size="12">README, usage &amp; limitations</text>
 <g id="tl-p06"><title>Phase 06 README, usage &amp; limitations, started 2026-12-15 14:45 CST, finished 2026-12-15 14:49 CST, merged 2026-12-15 14:49 CST, active 4 m</title>
-<rect class="ph" x="848.2" y="367" width="7.6" height="14" rx="3"/>
+<rect class="ph" x="831.6" y="367" width="7.3" height="14" rx="3"/>
 </g>
-<text class="t2" x="861.8" y="378" font-size="11">4 m</text>
+<text class="t2" x="844.8" y="378" font-size="11">4 m</text>
 <text class="t1" x="24" y="406" font-size="12" font-weight="600">06a</text>
 <text class="t2" x="58" y="406" font-size="12">IOC selection, block message &amp; clic…</text>
 <g id="tl-p06a"><title>Phase 06a IOC selection, block message &amp; click-to-copy, started 2026-12-15 16:54 CST, finished 2026-12-15 17:02 CST, merged 2026-12-15 17:02 CST, active 8 m</title>
-<rect class="ph" x="969.5" y="395" width="19.3" height="14" rx="3"/>
+<rect class="ph" x="949.1" y="395" width="16.7" height="14" rx="3"/>
 </g>
-<text class="t2" x="994.8" y="406" font-size="11">8 m</text>
+<text class="t2" x="971.8" y="406" font-size="11">8 m</text>
 <text class="t1" x="24" y="434" font-size="12" font-weight="600">06b</text>
 <text class="t2" x="58" y="434" font-size="12">Add card IOCs to the list</text>
 <g id="tl-p06b"><title>Phase 06b Add card IOCs to the list, started 2026-12-15 18:06 CST, finished 2026-12-15 18:15 CST, merged 2026-12-15 18:15 CST, active 9 m</title>
-<rect class="ph" x="1143.1" y="423" width="21.7" height="14" rx="3"/>
+<rect class="ph" x="1099.1" y="423" width="18.7" height="14" rx="3"/>
 </g>
-<text class="t2" x="1137.1" y="434" font-size="11" text-anchor="end">9 m</text>
-<text class="t3" x="24" y="478" font-size="11">Not started: 07, 08.</text>
-<text class="t3" x="24" y="496" font-size="11">Generated by scripts/phase_timeline.py from the Phase Log Timeline bullets and git. Idle gaps are collapsed; bar lengths within a session share one scale.</text>
+<text class="t2" x="1123.8" y="434" font-size="11">9 m</text>
+<text class="t1" x="24" y="462" font-size="12" font-weight="600">07</text>
+<text class="t2" x="58" y="462" font-size="12">Hardening, security review &amp; browse…</text>
+<g id="tl-p07"><title>Phase 07 Hardening, security review &amp; browser QA, started 2026-12-15 18:38 CST, active &lt; 1 m so far</title>
+<rect class="ph" x="1165.8" y="451" width="4" height="14" rx="3"/>
+<path class="ph" d="M1171.8 451l7 7l-7 7z"/>
+</g>
+<text class="t2" x="1159.8" y="462" font-size="11" text-anchor="end">&lt; 1 m so far</text>
+<text class="t3" x="24" y="506" font-size="11">Not started: 08.</text>
+<text class="t3" x="24" y="524" font-size="11">Generated by scripts/phase_timeline.py from the Phase Log Timeline bullets and git. Idle gaps are collapsed; bar lengths within a session share one scale.</text>
 </svg>
