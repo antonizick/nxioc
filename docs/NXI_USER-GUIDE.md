@@ -22,25 +22,33 @@ The message lists IOCs in **list order** (IPs, then domains, then hashes, as sho
 
 **Changing the preamble.** Open `src/app.js` and edit `const PREAMBLE = 'SOC please block: ';` at the top (next to the custom-link settings), then reload. An empty string gives a message of IOC lines only, and the pane shows "(no preamble set)". There is no in-page editor on purpose.
 
+### IOCs added from a card
+Some cards list more indicators than the one you clicked: **Hostnames** on an IP card (and in the resolved IP's Exposure on a domain card) and the **A records** a domain resolves to. Those rows have an **Add** button (ADR-0020):
+- **Add** (one new value) or **Add N** (several) puts every valid IP or domain in that row into Extracted IOCs; values already in the list are skipped, and the status line says, for example, "Added 2 IOCs from 8.8.8.8 (1 already listed)". When everything is listed the button reads **Added**. The card stays open. Values that are not valid IPs or domains are shown on the card but never added.
+- Added rows sit **after the extracted rows** of their group (the heading says "Domains (3, 1 added)") with a **violet** value, fill and left bar and an **added** marker; hover the marker for "Added from the 8.8.8.8 card (Hostnames)". A ticked added row shows both the blue selected bar and the violet bar.
+- They behave like every other row: click or Enter copies and opens their card, the checkbox or Space ticks them, Raw/Defanged, Copy all and the block message include them in list order. A private address added from an A record gets the private/reserved marker and is never looked up.
+- Remove one with its **✕** or by focusing it and pressing **Delete** (or Backspace). If you later paste a value that was added, it becomes an ordinary extracted row. Emptying the memo clears all added rows; so does a reload. They are never stored.
+
 ### Keyboard
 | Where | Key | Does |
 |---|---|---|
 | IOC row | Enter | Copies the value and opens the card |
 | IOC row | Space | Ticks or unticks the row (the checkboxes are not Tab stops) |
+| Added IOC row | Delete / Backspace | Removes the added row; focus moves to the next row |
 | Preamble pane | Enter / Space | Copies the block message |
 | Preamble pane | Esc | Hides the preview popup |
 | Card | Esc | Closes the card and returns focus to the row |
 
 ## 2. Opening a card
-Left-click an IOC row, or focus it with Tab and press Enter. Both also copy the IOC's value (in the mode shown) to the clipboard; the status line says "Copied <value>". Clicking the checkbox only selects the row: it does not copy or open a card. The card opens beside the pointer (beside the row for keyboard use), stays inside the window, and takes keyboard focus. It closes with Esc, the ✕ button, a click anywhere outside it, a second click on the same row, or scrolling. Clicking **Raw / Defanged / Copy all**, a header toggle, a row checkbox or the preamble pane does *not* close it, so you can switch display mode and watch the card header follow (ADR-0017). Tab cycles inside the card; closing returns focus to the row.
+Left-click an IOC row, or focus it with Tab and press Enter. Both also copy the IOC's value (in the mode shown) to the clipboard; the status line says "Copied <value>". Clicking the checkbox only selects the row: it does not copy or open a card. The card opens beside the pointer (beside the row for keyboard use), stays inside the window, and takes keyboard focus. It closes with Esc, the ✕ button, a click anywhere outside it, a second click on the same row, or scrolling. Clicking **Raw / Defanged / Copy all**, a header toggle, a row checkbox, an added row's ✕ or the preamble pane does *not* close it, so you can switch display mode and watch the card header follow (ADR-0017). Tab cycles inside the card; closing returns focus to the row.
 
 ## 3. Card anatomy
 Top to bottom:
 1. **Header.** The IOC value in monospace (it follows Raw / Defanged), a type chip (IPv4, IPv6, Domain, MD5, SHA-1, SHA-256), a *Private/reserved* chip where it applies, a **Copy** button and ✕.
 2. **Indicators strip.** A coloured bar with a level word and the reasons, for example "tor · self-signed · 3 ports". See section 4.
 3. **Sections**, filled in one at a time as answers arrive:
-   - IP: **Location** (flag and country, plus city and region only when ipinfo answers), **Network** (ASN, organisation, CIDR, allocation, RIR), **Exposure** (ports, hostnames, CPEs, tags, CVE count).
-   - Domain: **Domain** (A, MX, NS records, registrar, created and expiry dates, age, status), then **Resolves to**, the first public IP address with its own Location, Network and Exposure.
+   - IP: **Location** (flag and country, plus city and region only when ipinfo answers), **Network** (ASN, organisation, CIDR, allocation, RIR), **Exposure** (ports, hostnames, CPEs, tags, CVE count). The Hostnames row has an **Add** button (see "IOCs added from a card").
+   - Domain: **Domain** (A, MX, NS records, registrar, created and expiry dates, age, status), then **Resolves to** (its A records, with an **Add** button), the first public IP address with its own Location, Network and Exposure.
    - Hash: **Hash** (known-file status from CIRCL).
    Where two sources disagree, both values are shown with their source; they are never merged. Small footnotes name the source of each section.
 4. **Reputation block.** Always the neutral text "Reputation checks live on VirusTotal". There is no score or verdict because a keyless lookup of one is impossible.
