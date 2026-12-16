@@ -15,7 +15,7 @@
   const VISIBLE_CHARS = 600; // and inline values stop once their joined text passes this (at least one is shown)
   const SCROLL_GRACE_MS = 150; // scrolls caused by the opening click's own focus do not dismiss
   const UNAVAILABLE_TEXT = 'unavailable from keyless source';
-  const TYPE_LABELS = { ipv4: 'IPv4', ipv6: 'IPv6', domain: 'Domain', md5: 'MD5', sha1: 'SHA-1', sha256: 'SHA-256' };
+  const TYPE_LABELS = { ipv4: 'IPv4', ipv6: 'IPv6', cidr: 'CIDR', domain: 'Domain', md5: 'MD5', sha1: 'SHA-1', sha256: 'SHA-256' };
   const SOURCE_LABELS = {
     'rdap-ip': 'RDAP', 'ripe-prefix': 'RIPEstat', 'ripe-rir': 'RIPEstat', internetdb: 'Shodan InternetDB', ipinfo: 'ipinfo',
     'dns-a': 'Google DNS', 'dns-mx': 'Google DNS', 'dns-ns': 'Google DNS', 'rdap-domain': 'RDAP', hashlookup: 'CIRCL hashlookup',
@@ -24,7 +24,9 @@
   // pointerdown here does not dismiss the card (ADR-0017; row checkboxes and the preamble pane added by ADR-0019;
   // the added rows' ✕ by ADR-0020)
   const KEEP_OPEN = '.actions, .toggles, .ioc-select, .preamble-pane, .added-remove';
-  const ADDABLE = { ipv4: true, ipv6: true, domain: true }; // what a card's Add button may put in the list (ADR-0020)
+  // What a card's Add button may put in the list, per row field (ADR-0020; CIDR rows: ADR-0022 #4).
+  const ADDABLE = { Hostnames: { ipv4: true, ipv6: true, domain: true }, 'A records': { ipv4: true, ipv6: true, domain: true }, CIDR: { cidr: true } };
+  const NO_REPUTATION_TEXT = 'No reputation page for ranges; open an address from the range instead';
 
   // ================================================================ pure helpers (tested in node:vm)
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
@@ -142,22 +144,31 @@
     if (all.length > ITEMS_MAX) r.omitted = all.length - ITEMS_MAX;
     return r;
   }
-  // The Add button's data for a Hostnames or A records row (ADR-0020 #1, #2): the row's values that are valid IPs or
-  // domains (NXI.extract.classify, the same rule as the list's store), normalised and deduped; null when none is valid.
+  // The Add button's data for a Hostnames, A records or CIDR row (ADR-0020 #1, #2; ADR-0022 #4): the row's values that
+  // classify (NXI.extract.classify, the same rule as the list's store) as a type that field may add, normalised and
+  // deduped; null when none is valid. items: strings, or { value, source } where `source` names the data source the
+  // value came from; those labels go into the spec's `sources` map (normalised value -> label).
   function addSpec(field, from, items) {
     const X = NXI.extract;
+    const allowed = ADDABLE[field] || {};
     if (!X || typeof X.classify !== 'function' || typeof from !== 'string' || !from) return null;
     const seen = new Set();
     const candidates = [];
-    items.forEach(function (v) {
-      const ioc = X.classify(String(v));
-      if (!ioc || !ADDABLE[ioc.type]) return;
+    const sources = {};
+    items.forEach(function (item) {
+      const raw = isObj(item) ? item.value : item;
+      const ioc = typeof raw === 'string' || typeof raw === 'number' ? X.classify(String(raw)) : null;
+      if (!ioc || !allowed[ioc.type]) return;
       const k = X.key(ioc);
       if (seen.has(k)) return;
       seen.add(k);
       candidates.push(ioc.value);
+      if (isObj(item) && typeof item.source === 'string' && item.source) sources[ioc.value] = item.source;
     });
-    return candidates.length ? { field: field, from: from, candidates: candidates } : null;
+    if (!candidates.length) return null;
+    const spec = { field: field, from: from, candidates: candidates };
+    if (Object.keys(sources).length) spec.sources = sources;
+    return spec;
   }
   // values: the row's full list (not the clipped display), so a value past the visible ones can still be added.
   function withAdd(r, field, from, values) {
@@ -179,12 +190,28 @@
     return { rows: compactRows([row('City', sec, 'city'), row('Region', sec, 'region'), country]), sources: sourcesOf(sec) };
   }
 
-  function networkSection(entry) {
+  // Every CIDR a Network section's CIDR row shows (ADR-0022 #4): the primary value (RDAP joins several with ", ") and
+  // each other source's alternative, as { value, source } for addSpec. Raw source values: addSpec validates them.
+  function cidrCandidates(sec) {
+    const out = [];
+    const push = function (v, sourceId) {
+      if (typeof v !== 'string') return;
+      v.split(',').forEach(function (part) { out.push({ value: part.trim(), source: sourceLabel(sourceId) }); });
+    };
+    push(sec.cidr, isObj(sec.from) ? sec.from.cidr : null);
+    (isObj(sec.alt) ? list(sec.alt.cidr) : []).forEach(function (a) { if (isObj(a)) push(a.value, a.source); });
+    return out;
+  }
+
+  // from: the card's own IOC value (the provenance an added CIDR carries).
+  function networkSection(entry, from) {
     const sec = sectionOf(entry, 'network');
+    const cidr = row('CIDR', sec, 'cidr');
+    if (cidr) withAdd(cidr, 'CIDR', from, cidrCandidates(sec));
     return {
       rows: compactRows([
         row('ASN', sec, 'asn'), row('Holder', sec, 'holder'), row('Organisation', sec, 'org'), row('Net name', sec, 'name'),
-        row('Handle', sec, 'handle'), row('CIDR', sec, 'cidr'), row('Range', sec, 'range'), row('RIR', sec, 'rir'),
+        row('Handle', sec, 'handle'), cidr, row('Range', sec, 'range'), row('RIR', sec, 'rir'),
         row('Allocation', sec, 'allocation'),
       ]),
       sources: sourcesOf(sec),
@@ -289,8 +316,12 @@
 
   function reservedLabel(ioc) {
     if (ioc && typeof ioc.reserved === 'string' && ioc.reserved) return ioc.reserved;
-    const c = NXI.extract && NXI.extract.classifyIp;
-    const label = typeof c === 'function' && ioc ? c(ioc.value) : null;
+    const X = NXI.extract;
+    let label = null;
+    if (ioc && ioc.type === 'cidr') {
+      const c = X && typeof X.classify === 'function' ? X.classify(String(ioc.value)) : null;
+      label = c && c.type === 'cidr' ? c.reserved : null;
+    } else if (X && typeof X.classifyIp === 'function' && ioc) label = X.classifyIp(ioc.value);
     return typeof label === 'string' && label ? label : null;
   }
 
@@ -312,25 +343,30 @@
     const type = ioc && ioc.type;
     const value = ioc && typeof ioc.value === 'string' ? ioc.value : '';
     const defang = NXI.extract && NXI.extract.defang;
+    const links = { vt: NXI.links ? NXI.links.vt(ioc) : null, ipinfo: NXI.links ? NXI.links.ipinfo(ioc) : null };
     const model = {
       value: value,
       display: c.mode === 'defanged' && typeof defang === 'function' ? defang(ioc) : value,
       typeLabel: TYPE_LABELS[type] || String(type || ''),
-      reserved: type === 'ipv4' || type === 'ipv6' ? reservedLabel(ioc) : null,
+      reserved: type === 'ipv4' || type === 'ipv6' || type === 'cidr' ? reservedLabel(ioc) : null,
       indicators: indicatorModel(e),
       note: null,
       sections: [],
-      reputation: 'Reputation checks live on VirusTotal',
-      links: { vt: NXI.links ? NXI.links.vt(ioc) : null, ipinfo: NXI.links ? NXI.links.ipinfo(ioc) : null },
+      // VirusTotal has no page for a range (§4.12): without a VT button the block says so instead (never empty).
+      reputation: links.vt || type !== 'cidr' ? 'Reputation checks live on VirusTotal' : NO_REPUTATION_TEXT,
+      links: links,
     };
     if (e.skipped === 'reserved') {
-      model.note = { kind: 'reserved', text: 'Private/reserved address' + (model.reserved ? ' (' + model.reserved + ')' : '') + ': no public data.' };
+      const what = type === 'cidr' ? 'range' : 'address';
+      model.note = { kind: 'reserved', text: 'Private/reserved ' + what + (model.reserved ? ' (' + model.reserved + ')' : '') + ': no public data.' };
     } else if (e.skipped === 'live-off' || e.cancelled) {
       model.note = { kind: 'live-off', text: 'Live lookups are off. Turn them on in the header to query the keyless sources; the launch buttons below still work.' };
     } else if (e.skipped) {
       model.note = { kind: 'none', text: 'No lookup was made for this value.' };
     } else if (type === 'ipv4' || type === 'ipv6') {
       model.sections = ['location', 'network', 'exposure'].map(function (n) { return section(e, n, '', value); });
+    } else if (type === 'cidr') {
+      model.sections = ['location', 'network'].map(function (n) { return section(e, n, '', value); }); // §4.12: no Exposure
     } else if (type === 'domain') {
       model.sections = [section(e, 'domain'), resolvedSection(e, value)];
     } else if (type === 'md5' || type === 'sha1' || type === 'sha256') {
@@ -378,7 +414,9 @@
     const l = listApi();
     const missing = a.candidates.filter(function (v) { return !(l && l.has(v)); });
     const n = missing.length;
-    const noun = function (k) { return a.field === 'Hostnames' ? (k === 1 ? 'hostname' : 'hostnames') : (k === 1 ? 'A record' : 'A records'); };
+    const NOUNS = { Hostnames: ['hostname', 'hostnames'], CIDR: ['CIDR block', 'CIDR blocks'] };
+    const nouns = NOUNS[a.field] || ['A record', 'A records'];
+    const noun = function (k) { return k === 1 ? nouns[0] : nouns[1]; };
     if (!l) {
       btn.textContent = 'Add';
       btn.setAttribute('aria-disabled', 'true');
@@ -401,7 +439,7 @@
     const l = listApi();
     if (!l || btn.getAttribute('aria-disabled') === 'true') return;
     const a = btn.nxiAdd;
-    const res = l.addIocs(a.candidates, { from: a.from, field: a.field });
+    const res = l.addIocs(a.candidates, { from: a.from, field: a.field, sources: a.sources });
     const n = res.added.length;
     const dup = res.skipped.duplicate;
     const msg = n
@@ -441,6 +479,7 @@
         if (r.omitted) dd.appendChild(el('span', 'alt', '(' + r.omitted + ' more not shown)'));
       } else {
         dd.appendChild(el('span', 'val', r.value));
+        if (r.add) dd.appendChild(addButton(r.add)); // a value row with an Add (the CIDR row, ADR-0022 #4)
       }
       (r.alt || []).forEach(function (a) { dd.appendChild(el('span', 'alt', '(' + a + ')')); });
       dl.appendChild(dt);
@@ -573,10 +612,13 @@
     rep.appendChild(el('p', null, model.reputation));
     card.appendChild(rep);
 
-    const foot = el('footer', 'card-launch');
-    if (model.links.vt) foot.appendChild(launch(model.links.vt, 'launch-vt', 'VirusTotal'));
-    if (model.links.ipinfo) foot.appendChild(launch(model.links.ipinfo, 'launch-ipinfo', 'IPinfo'));
-    card.appendChild(foot);
+    // No launch buttons (a CIDR without a verified page, §4.12): no footer at all, so the card does not end in a gap.
+    if (model.links.vt || model.links.ipinfo) {
+      const foot = el('footer', 'card-launch');
+      if (model.links.vt) foot.appendChild(launch(model.links.vt, 'launch-vt', 'VirusTotal'));
+      if (model.links.ipinfo) foot.appendChild(launch(model.links.ipinfo, 'launch-ipinfo', 'IPinfo'));
+      card.appendChild(foot);
+    }
 
     state.parts = { title: title, copy: copy, ind: ind, level: level, reasons: reasons, note: note, body: body };
     return card;
