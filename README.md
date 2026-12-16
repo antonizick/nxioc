@@ -1,4 +1,4 @@
-Update the graphics in the Read Me document to look like the actual implementation, not the original concept colors and graphic I gave you to start with# NXIOC Extractor (NXI)
+# NXIOC Extractor (NXI)
 
 NXIOC Extractor is a single-page IOC extractor for SOC work that needs **no API key, no build and no install**. Paste any text (alerts, emails, logs, reports) into the left pane. The middle pane lists the IP addresses, domains and file hashes found in it, as raw values or defanged. Click an IOC and a card opens with live enrichment from free, keyless sources, and with launch buttons for VirusTotal and IPinfo. Vanilla HTML, CSS and JavaScript only; no dependencies.
 
@@ -7,7 +7,7 @@ NXIOC Extractor is a single-page IOC extractor for SOC work that needs **no API 
 *The dark theme with a card open on `8.8.8.8` (a light theme is one click away; see the Theme toggle). The look follows the Nx theme, [ADR-0013](docs/NXI_DECISIONS.md); the original layout sketch is kept at [`docs/NXI_source-sketch.png`](docs/NXI_source-sketch.png).*
 
 ## Quick start
-1. Download or clone this repository.
+1. Download `nxioc-1.0.0.zip` and unzip it (or clone this repository; build the zip yourself with `node scripts/package.mjs`).
 2. Double-click `index.html` (it runs from `file://`), or serve the folder with any static server, for example `python3 -m http.server`.
 3. Paste text into the memo pane. Try [`samples/NXI_mixed-sample.txt`](samples/NXI_mixed-sample.txt), which uses documentation ranges and well-known public infrastructure only.
 
@@ -67,7 +67,7 @@ There are **no reputation verdicts or scores** anywhere: VirusTotal needs a key,
 - No API keys exist anywhere in the code.
 
 ## Development
-No install step. `node --test tests/*.test.mjs` runs the tests (Node's built-in `node:test` and `node:vm`); `node scripts/check.mjs` runs the policy gates (no `innerHTML`/`eval`, `fetch` only in `src/lookup.js`, CSP, link attributes). `node scripts/smoke_lookup.mjs <ioc>…` runs the real lookup pipeline from Node (uses the network). Architecture: [docs/NXI_ARCHITECTURE.md](docs/NXI_ARCHITECTURE.md). Decisions: [docs/NXI_DECISIONS.md](docs/NXI_DECISIONS.md). Build plan: [NXI_IMPLEMENTATION_PLAN.md](NXI_IMPLEMENTATION_PLAN.md).
+No install step. `node --test tests/*.test.mjs` runs the tests (Node's built-in `node:test` and `node:vm`); `node scripts/check.mjs` runs the policy gates (no `innerHTML`/`eval`, `fetch` only in `src/lookup.js`, CSP, link attributes). `node scripts/package.mjs` builds the reproducible release zip in `dist/` (the version is `VERSION` in `src/app.js`). `node scripts/smoke_lookup.mjs <ioc>…` runs the real lookup pipeline from Node (uses the network). Architecture: [docs/NXI_ARCHITECTURE.md](docs/NXI_ARCHITECTURE.md). Decisions: [docs/NXI_DECISIONS.md](docs/NXI_DECISIONS.md). Build plan: [NXI_IMPLEMENTATION_PLAN.md](NXI_IMPLEMENTATION_PLAN.md).
 
 ## Project
 Licence: MIT ([LICENSE](LICENSE), [NOTICE](NOTICE)). Third-party services and data: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Reporting a vulnerability: [SECURITY.md](SECURITY.md). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Changes: [CHANGELOG.md](CHANGELOG.md). Walkthrough: [docs/NXI_USER-GUIDE.md](docs/NXI_USER-GUIDE.md).

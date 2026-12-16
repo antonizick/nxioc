@@ -132,6 +132,9 @@ Every section object (except `resolved`) also has `from` (field → source id) a
 - **Links** (`links.js`). `vt()` returns `null` for `cidr`; `ipinfo()` returns `https://ipinfo.io/ips/<network>/<len>` only for IPv4 `/8`, `/16`, `/24` (the only range reports ipinfo serves; others 404). `encodeSegment` is unchanged.
 - **QA** `scripts/qa_browser.mjs`: `matrix --iocs` appends values missing from the sample to the paste; new `cidr` scenario (Add on the 8.8.8.8 card, list group, broad marker, block message, the CIDR card and a no-launch-button card; `--shots dir` writes screenshots).
 
+## Release packaging (Phase 08)
+`const VERSION` at the top of `src/app.js` is the single version source (shown in `#app-version`, read by `scripts/package.mjs`). `node scripts/package.mjs` writes `dist/nxioc-<version>.zip` with Node built-ins only: entries sorted, fixed DOS timestamp (2026-01-01 00:00), fixed `0644` mode, level-9 deflate, so two runs give the same SHA-256. The zip holds `index.html`, `src/`, `README.md`, `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` and `samples/` (not `docs/`, `tests/` or `scripts/`). `dist/` is git-ignored.
+
 ## File layout
 ```
 nxioc/
@@ -150,6 +153,7 @@ nxioc/
 │   ├── check.mjs               # policy gates (forbidden APIs, fetch placement, CSP, link attrs, layout)
 │   ├── update_tlds.mjs         # regenerates src/tlds.js from IANA (dev-time network only); --check
 │   ├── smoke_lookup.mjs        # runs the real lookup pipeline from Node (network; not in CI)
+│   ├── package.mjs             # deterministic dist/nxioc-<version>.zip (Phase 08)
 │   └── phase_timeline.py       # visual timeline generator (method tool, not prefixed)
 ├── tests/                      # node:test + node:vm, zero deps; tests/fixtures/*.json = captured API responses
 ├── docs/                       # NXI_SPECIFICATION.md, NXI_DECISIONS.md, NXI_ARCHITECTURE.md, NXI_TIMELINE.svg,
