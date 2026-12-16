@@ -330,3 +330,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; transform: none !important; scroll-behavior: auto !important; }
 }
+
+/* Release version label (Phase 08): fixed in the corner so it never changes the layout or adds page scroll. */
+.app-footer { position: fixed; right: 10px; bottom: 6px; font-size: 0.72rem; color: var(--muted); pointer-events: none; z-index: 1; }

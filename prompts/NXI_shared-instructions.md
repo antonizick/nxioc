@@ -58,6 +58,7 @@ nxioc/
 │   ├── check.mjs               # policy gates (forbidden APIs, fetch placement, CSP, link attrs, layout)
 │   ├── update_tlds.mjs         # regenerates src/tlds.js from IANA (dev-time network only); --check
 │   ├── smoke_lookup.mjs        # runs the real lookup pipeline from Node (network; not in CI)
+│   ├── package.mjs             # deterministic dist/nxioc-<version>.zip (Phase 08)
 │   └── phase_timeline.py       # visual timeline generator (method tool, not prefixed)
 ├── tests/                      # node:test + node:vm, zero deps; tests/fixtures/*.json = captured API responses
 ├── docs/                       # NXI_SPECIFICATION.md, NXI_DECISIONS.md, NXI_ARCHITECTURE.md, NXI_TIMELINE.svg,
