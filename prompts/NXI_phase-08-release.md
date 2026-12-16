@@ -1,6 +1,6 @@
 # NXI Phase 08: Release 1.0.0
 
-**Model:** Sonnet 5.5 (`/model claude-sonnet-5-5`) · **Depends on:** 03a, 06a, 06b, 07 · **Branch:** `phase-08-release` · **Gate:** review
+**Model:** Sonnet 5.5 (`/model claude-sonnet-5-5`) · **Depends on:** 03a, 06a, 06b, 07, 07a · **Branch:** `phase-08-release` · **Gate:** review
 
 ## Read first
 `CLAUDE.md`, `prompts/NXI_shared-instructions.md`, the spec §4 (Amendments) and its owner questions, the plan's Definition of done and Owner questions (question 8 is still **open**: ask Nick before anything public), every Phase Log entry, `docs/NXI_QA.md`.
@@ -36,4 +36,7 @@ CHANGELOG, README (version and download), `docs/NXI_FINAL-REPORT.md`, plan Defin
 - Release-zip check: `node scripts/qa_browser.mjs chromium static --root <unzipped folder>` (and `brave`) opens the unzipped `index.html` over `file://` headlessly and reports requests, console and the CSP probe; the double-click check by hand still applies. The harness lives in `scripts/`, which is not in the zip.
 - Changelog `[Unreleased]` already has a **Security** section (Phase 07); keep it when moving to `[1.0.0]`.
 - Deferred follow-ups to list under Known limitations or future work in the final report: screen-reader pass (none installed), GitHub private vulnerability reporting (a repo setting for Nick), "Clear selection" / "clear all added" controls and Add on Nameservers/MX (out of scope, ADR-0019/0020), paging reset after a re-render (ADR-0011 behaviour), bare `evil.zip` in prose (ADR-0012).
+
+## Phase 07a note (planned 2026-12-15 19:16 CST)
+- Phase 07a adds **CIDR blocks** as an IOC type (ADR-0022): include it in the final report's "what was built" and deviations (VirusTotal has no page for ranges, so CIDR cards have no VT button unless 07a found one; the Definition of done's VT line carries that exception). The sample gains `198.51.100.0/24`, so the golden list is 26 IOCs.
 
