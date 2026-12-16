@@ -140,6 +140,12 @@ Owner request (`/phase-add`, 2026-12-15 17:53 CST). ADR-0020 and its Phase 06b a
 - **F5 Same behaviour.** Added rows are ordinary rows for click/Enter (copy, then card), Space and the checkbox (selection), Raw/Defanged, Copy all and the block message (both in list order), paging and the private/reserved marker (a reserved added IP makes no lookup). The ✕ never copies, opens a card or plays the click voice.
 - **F6 Card stability.** A list re-render (Add, ✕, Delete, memo edit) keeps the IOC pane's `scrollTop`, calls `NXI.card.holdScroll()` first so a scroll event it causes does not dismiss the card (150 ms window, the same as the open grace), and calls `NXI.card.syncList(findRow)` after, which points the card at the new row node for its value (so Esc returns focus to it and a same-row click still toggles) and repaints the Add buttons. Pointerdown on `.added-remove` keeps the card open (D2).
 
+### 4.11 Amendment v7 (2026-12-15 18:54 CST, Phase 07): hardening limits
+Extends R7, R9 and §3 ("never a crashed card"). ADR-0021.
+- **G1 Card limits.** A displayed value is clipped to 200 characters with `…`; a list row shows up to 50 values and at most 600 characters inline, the rest up to 500 behind "N more", then "(N more not shown)". The Indicators strip lists at most 6 tags, then "+N more tags"; its level still counts every tag. Only the display is clipped; the session cache keeps what the source returned, and the Add button sees every value.
+- **G2 Response cap.** A response body over 2,000,000 characters is a failed source (R9), not parsed.
+- **G3 Memo wrap.** Above 256 KiB the memo is `wrap="off"`, switched synchronously in its `input` handler; below, `soft`. Measured in Phase 07: a 2 MiB paste's longest task fell from 0.5–0.7 s (Chromium) and 4.9–5.2 s (Brave) to 0.34–0.49 s; extraction itself stays at about 100 ms (R7).
+
 ### 4.4 Repository and publication requirement (mandatory)
 The project lives in a single Git repository, private on GitHub (A4), ready to publish. It must contain and keep accurate: README, LICENSE (MIT), NOTICE, THIRD_PARTY_NOTICES, SECURITY, CONTRIBUTING, CODE_OF_CONDUCT, CHANGELOG, .gitignore, .editorconfig, .github/ (CI, templates, Dependabot for GitHub Actions only), and docs/. There is no container, so `.dockerignore` is omitted (ADR-0009). Private data never gets committed; `.gitignore` and gitleaks enforce this.
 

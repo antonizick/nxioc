@@ -25,4 +25,6 @@ NXIOC Extractor is a static page opened from `file://` or a static server. It ha
 - **Outbound links** use a fixed template, the validated raw value and `target="_blank" rel="noopener noreferrer"` (S5). The optional header link accepts only an absolute `http(s)` URL set in the source (ADR-0018).
 - **Privacy exposure** is the clicked value reaching the third-party services listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); see the README's *Privacy and opsec* for the DNS tip-off risk and the *Live lookups* switch.
 - **Out of scope:** a compromised browser, a malicious copy of the repository, and the behaviour of the third-party services themselves.
-A full threat model with hostile-input tests is delivered in Phase 07 (`docs/NXI_THREAT_MODEL.md`).
+- **Hostile or oversized responses** are bounded: bodies over 2,000,000 characters count as a failed source, and the card clips values (200 characters) and lists (50 values or 600 characters inline, 500 at most) so a hostile source cannot flood the page (ADR-0021).
+
+Full threat model, with each mitigation's evidence: [docs/NXI_THREAT_MODEL.md](docs/NXI_THREAT_MODEL.md). Hostile-input tests: `tests/hostile.test.mjs`. Browser QA (CSP probe, hostile responses, request audit): [docs/NXI_QA.md](docs/NXI_QA.md).
