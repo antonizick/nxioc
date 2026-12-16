@@ -167,10 +167,77 @@ const PREAMBLE = 'SOC please block: ';
     };
   }
 
+  // ================================================================ added IOCs (pure; tested in node:vm; ADR-0020)
+  // IOCs added from a card (Hostnames, A records). In memory only (S4): kept across memo edits, cleared by an emptied
+  // memo or a reload. Each value is validated and normalised with NXI.extract.classify (third-party data is untrusted)
+  // and deduped with extraction's own keys (NXI.extract.key) against the last extracted result and earlier adds.
+  // merge(extracted) remembers that result, drops any added value the extraction now contains (extracted wins), and
+  // returns a new result: each group's extracted rows followed by its added rows, in the order they were added.
+  const GROUP_OF = { ipv4: 'ips', ipv6: 'ips', domain: 'domains', md5: 'hashes', sha1: 'hashes', sha256: 'hashes' };
+  function createAdded() {
+    const items = [];      // added IOC objects, insertion order
+    const keys = new Set(); // their dedupe keys
+    let baseKeys = new Set();
+    const X = function () { return NXI.extract; };
+    function keysOf(result) {
+      const s = new Set();
+      GROUPS.forEach(function (g) {
+        ((result && result[g[0]]) || []).forEach(function (ioc) { const k = X().key(ioc); if (k) s.add(k); });
+      });
+      return s;
+    }
+    function keyOfValue(value) { const ioc = X().classify(value); return ioc ? X().key(ioc) : null; }
+    function drop(i) { keys.delete(X().key(items[i])); items.splice(i, 1); }
+    return {
+      // candidates: strings; origin: { from, field }. -> { added: [ioc…], skipped: { duplicate, invalid } }
+      add: function (candidates, origin) {
+        const o = origin || {};
+        const from = typeof o.from === 'string' ? o.from : '';
+        const field = typeof o.field === 'string' ? o.field : '';
+        const out = { added: [], skipped: { duplicate: 0, invalid: 0 } };
+        (Array.isArray(candidates) ? candidates : []).forEach(function (c) {
+          const ioc = X().classify(c);
+          const k = ioc && GROUP_OF[ioc.type] ? X().key(ioc) : null;
+          if (!k) { out.skipped.invalid++; return; }
+          if (baseKeys.has(k) || keys.has(k)) { out.skipped.duplicate++; return; }
+          ioc.added = { from: from, field: field };
+          keys.add(k);
+          items.push(ioc);
+          out.added.push(ioc);
+        });
+        return out;
+      },
+      remove: function (value) {
+        const k = keyOfValue(value);
+        for (let i = 0; i < items.length; i++) if (X().key(items[i]) === k) { drop(i); return true; }
+        return false;
+      },
+      clear: function () { items.length = 0; keys.clear(); },
+      list: function () { return items.slice(); },
+      count: function () { return items.length; },
+      // Is the value already in the list (extracted or added)? Used for the card's Add button state.
+      has: function (value) { const k = keyOfValue(value); return !!k && (baseKeys.has(k) || keys.has(k)); },
+      isAdded: function (value) { const k = keyOfValue(value); return !!k && keys.has(k); },
+      merge: function (extracted) {
+        const base = extracted || EMPTY_RESULT;
+        baseKeys = keysOf(base);
+        for (let i = items.length - 1; i >= 0; i--) if (baseKeys.has(X().key(items[i]))) drop(i); // extracted wins
+        const out = {};
+        GROUPS.forEach(function (g) { out[g[0]] = (base[g[0]] || []).slice(); });
+        items.forEach(function (ioc) { out[GROUP_OF[ioc.type]].push(ioc); });
+        out.total = out.ips.length + out.domains.length + out.hashes.length;
+        out.truncated = !!base.truncated;
+        out.added = items.length;
+        return out;
+      },
+    };
+  }
+
   // One focusable row per IOC (Phase 05 delegates click/keydown on these). The checkbox comes first and is not a
   // tab stop (Space on the focused row toggles it); the value span is kept as li.nxiValue for refreshMode/rowAnchor.
+  // Added rows (ADR-0020) also get the "added" marker (provenance in its text, not colour alone) and a ✕ button.
   function makeRow(ioc, mode, selected) {
-    const li = el('li', selected ? 'ioc is-selected' : 'ioc');
+    const li = el('li', 'ioc' + (selected ? ' is-selected' : '') + (ioc.added ? ' is-added' : ''));
     li.tabIndex = 0;
     li.setAttribute('data-value', ioc.value);
     li.setAttribute('data-type', ioc.type);
@@ -191,23 +258,72 @@ const PREAMBLE = 'SOC please block: ';
       mark.title = ioc.reserved;
       li.appendChild(mark);
     }
+    if (ioc.added) {
+      const from = ioc.added.from;
+      const where = 'Added from the ' + from + ' card' + (ioc.added.field ? ' (' + ioc.added.field + ')' : '');
+      li.setAttribute('data-added-from', from);
+      const mark = el('span', 'added-marker', 'added');
+      mark.title = where;
+      mark.appendChild(el('span', 'offscreen', ' (' + where + ')'));
+      li.appendChild(mark);
+      const rm = el('button', 'added-remove', '✕');
+      rm.type = 'button';
+      rm.tabIndex = -1; // like the checkbox: no extra tab stop; Delete on the focused row does the same
+      rm.setAttribute('aria-label', 'Remove ' + ioc.value + ' (added from ' + from + ')');
+      rm.title = 'Remove (Delete)';
+      li.appendChild(rm);
+    }
     li.nxiIoc = ioc;
     return li;
   }
 
-  function IocList(container, emptyEl, status, display, selection) {
+  function IocList(container, emptyEl, status, display, selection, added) {
     this.container = container;
     this.emptyEl = emptyEl;
     this.status = status;
     this.display = display;
     this.selection = selection;
+    this.added = added || createAdded();
     this.onRender = null;
-    this.result = EMPTY_RESULT;
+    this.extracted = EMPTY_RESULT; // the last extraction result, without added IOCs
+    this.result = EMPTY_RESULT;    // what is rendered: extracted + added (Copy all and the block message use this)
     this.rows = [];
     this.groupsEl = null;
   }
 
+  // A new extraction: render it merged with the added IOCs.
+  IocList.prototype.show = function (extracted) {
+    this.extracted = extracted || EMPTY_RESULT;
+    this.render(this.added.merge(this.extracted));
+  };
+
+  // From a card's Add button: add the values and re-render from the last extraction (no re-extraction, no request).
+  IocList.prototype.addIocs = function (candidates, origin) {
+    const res = this.added.add(candidates, origin);
+    if (res.added.length) this.show(this.extracted);
+    return res;
+  };
+
+  IocList.prototype.removeAdded = function (value) {
+    if (!this.added.remove(value)) return false;
+    this.selection.set({ value: value }, false);
+    this.show(this.extracted);
+    return true;
+  };
+
+  IocList.prototype.has = function (value) { return this.added.has(value); };
+
+  IocList.prototype.rowFor = function (value) {
+    for (let i = 0; i < this.rows.length; i++) if (this.rows[i].nxiIoc.value === value) return this.rows[i];
+    return null;
+  };
+
   IocList.prototype.render = function (result) {
+    // A re-render with a card open must not close it (ADR-0020 addendum): keep the pane's scroll position, tell the
+    // card to ignore the scroll event a clamp may cause, and repoint its row reference afterwards (syncList below).
+    const card = NXI.card;
+    if (card && typeof card.holdScroll === 'function') card.holdScroll();
+    const scrollTop = this.container.scrollTop;
     this.result = result;
     this.selection.setResult(result); // re-extraction keeps surviving selections, drops vanished ones
     this.rows = [];
@@ -223,7 +339,8 @@ const PREAMBLE = 'SOC please block: ';
       if (!items.length) return;
       const section = el('section', 'ioc-group');
       const headingId = 'ioc-h-' + g[0];
-      const h = el('h3', 'ioc-group-title', g[1] + ' (' + items.length + ')');
+      const nAdded = items.filter(function (ioc) { return !!ioc.added; }).length;
+      const h = el('h3', 'ioc-group-title', g[1] + ' (' + items.length + (nAdded ? ', ' + nAdded + ' added' : '') + ')');
       h.id = headingId;
       const ul = el('ul', 'ioc-list');
       ul.setAttribute('aria-labelledby', headingId);
@@ -235,7 +352,10 @@ const PREAMBLE = 'SOC please block: ';
     this.emptyEl.hidden = result.total > 0;
     this.container.setAttribute('data-count', String(result.total));
     this.container.appendChild(this.groupsEl);
+    if (this.container.scrollTop !== scrollTop) this.container.scrollTop = scrollTop;
     if (this.onRender) this.onRender();
+    const list = this;
+    if (card && typeof card.syncList === 'function') card.syncList(function (value) { return list.rowFor(value); });
   };
 
   IocList.prototype.appendRows = function (section, ul, items, from) {
@@ -332,8 +452,9 @@ const PREAMBLE = 'SOC please block: ';
     let timer = null;
     let lastTotal = -1;
     function run() {
+      if (!memo.value.trim()) list.added.clear(); // an emptied memo also clears the IOCs added from cards (ADR-0020 #4)
       const found = NXI.extract.extract(memo.value);
-      list.render(found);
+      list.show(found);
       if (found.total !== lastTotal) {
         lastTotal = found.total;
         say(found.total + (found.total === 1 ? ' IOC found' : ' IOCs found'), true);
@@ -400,19 +521,38 @@ const PREAMBLE = 'SOC please block: ';
       const row = rowOf(e.target);
       if (row && row.nxiIoc && e.target === row.nxiBox) select(row, e.target.checked);
     });
+    // ✕ or Delete/Backspace on an added row (ADR-0020): remove it, then keep keyboard focus on a neighbouring row.
+    function removeRow(row, refocus) {
+      const i = list.rows.indexOf(row);
+      const next = list.rows[i + 1] || list.rows[i - 1] || null;
+      const nextValue = next ? next.nxiIoc.value : null;
+      const value = row.nxiIoc.value;
+      if (!list.removeAdded(value)) return;
+      say('Removed ' + value); // the re-render already updated the block message pane (onRender)
+      const target = refocus && nextValue !== null ? list.rowFor(nextValue) : null;
+      if (target) target.focus();
+    }
     container.addEventListener('click', function (e) {
       if (e.button !== 0) return;
       const row = rowOf(e.target);
       if (!row || !row.nxiIoc || !container.contains(row)) return;
       if (e.target === row.nxiBox) return; // the checkbox selects only (its change event above)
+      if (e.target.closest && e.target.closest('.added-remove')) { removeRow(row, false); return; } // never copies or opens
       copyRow(row); // first and synchronously, while the click still counts as a user gesture for the Clipboard API
       if (NXI.card.consumeToggle(row)) return; // this click's pointerdown just closed the same row's card
       NXI.card.open(row.nxiIoc, { x: e.clientX, y: e.clientY }, row);
     });
     container.addEventListener('keydown', function (e) {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const del = e.key === 'Delete' || e.key === 'Backspace';
+      if (e.key !== 'Enter' && e.key !== ' ' && !del) return;
       const row = rowOf(e.target);
       if (!row || row !== e.target || !row.nxiIoc) return;
+      if (del) {
+        if (!row.nxiIoc.added) return;
+        e.preventDefault();
+        removeRow(row, true);
+        return;
+      }
       e.preventDefault(); // Space would scroll the pane
       if (e.key === ' ') { select(row, !list.selection.has(row.nxiIoc)); return; }
       copyRow(row);
@@ -504,8 +644,14 @@ const PREAMBLE = 'SOC please block: ';
     NXI.display = bindDisplayMode(byId('btn-raw'), byId('btn-defanged'));
     const say = makeStatus(byId('status'));
     const selection = createSelection();
-    const list = new IocList(byId('iocs'), byId('iocs-empty'), say, NXI.display, selection);
+    const added = createAdded();
+    const list = new IocList(byId('iocs'), byId('iocs-empty'), say, NXI.display, selection, added);
     NXI.iocList = list;
+    // IOCs added from cards, read-only (tests and QA). Cards add through NXI.iocList.addIocs (ADR-0020).
+    NXI.added = {
+      count: added.count,
+      values: function () { return added.list().map(function (ioc) { return ioc.value; }); },
+    };
     // The block message ("data-variable" of the request), read-only and recomputed on every read (ADR-0019).
     NXI.selection = {
       count: selection.count,
@@ -530,6 +676,7 @@ const PREAMBLE = 'SOC please block: ';
     copyText: copyText, fallbackCopy: fallbackCopy, customLink: customLink, PAGE: PAGE,
     PREAMBLE: PREAMBLE, PREVIEW_CAP: PREVIEW_CAP,
     preambleLine: preambleLine, blockMessage: blockMessage, blockPreview: blockPreview, createSelection: createSelection,
+    createAdded: createAdded,
   };
   if (root.document && typeof root.document.getElementById === 'function' && root.document.getElementById('memo')) init();
 })(globalThis);

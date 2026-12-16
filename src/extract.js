@@ -297,6 +297,45 @@
     return out;
   }
 
+  // The dedupe key extraction uses for an IOC ('4:…', '6:<expanded groups>', 'd:…', 'h:…'); null for anything else.
+  function iocKey(ioc) {
+    const v = ioc && typeof ioc.value === 'string' ? ioc.value : null;
+    if (v === null) return null;
+    if (ioc.type === 'ipv4') return isIPv4(v) ? '4:' + v : null;
+    if (ioc.type === 'ipv6') { const g = parseIPv6(v); return g ? '6:' + g.join(':') : null; }
+    if (ioc.type === 'domain') return 'd:' + v.toLowerCase();
+    if (HASH_TYPES[v.length] === ioc.type) return 'h:' + v.toLowerCase();
+    return null;
+  }
+
+  // One standalone value (not prose) -> an IOC object as extraction would make it, or null (ADR-0020 addendum).
+  // Used for values that come from somewhere other than the memo, such as card Hostnames and A records (third-party
+  // data: validated here, never trusted). Trims whitespace and one trailing root dot; domains and IPv6 lower-cased.
+  function classify(value) {
+    if (typeof value !== 'string') return null;
+    let s = value.trim();
+    if (s.length > 2 && s.charAt(s.length - 1) === '.' && s.charAt(s.length - 2) !== '.') s = s.slice(0, -1);
+    if (!s || s.length > 253) return null;
+    if (isIPv4(s)) {
+      const ioc = { value: s, type: 'ipv4' };
+      const r = classifyV4(s);
+      if (r) ioc.reserved = r;
+      return ioc;
+    }
+    const g = parseIPv6(s);
+    if (g) {
+      const ioc = { value: s.toLowerCase(), type: 'ipv6' };
+      const r = classifyV6(g);
+      if (r) ioc.reserved = r;
+      return ioc;
+    }
+    const lower = s.toLowerCase();
+    if (isDomain(lower)) return { value: lower, type: 'domain' };
+    const h = hashType(s);
+    if (h && !/^[0-9]+$/.test(s)) return { value: lower, type: h };
+    return null;
+  }
+
   // Copy-all text: one IOC per line in display order (IPs, domains, hashes), in the given mode.
   function format(result, mode) {
     const lines = [];
@@ -318,5 +357,7 @@
     isIPv6: isIPv6,
     isDomain: function (s) { return isDomain(String(s == null ? '' : s).toLowerCase()); },
     hashType: hashType,
+    classify: classify,
+    key: iocKey,
   };
 })(globalThis);

@@ -127,3 +127,133 @@ test('selections on items past the first page are kept (paging renders them tick
   assert.ok(sel.has(late));
   assert.equal(sel.count(), 1);
 });
+
+// ---------------------------------------------------------------- Phase 06b: IOCs added from a card (ADR-0020)
+const ORIGIN = { from: '8.8.8.8', field: 'Hostnames' };
+
+test('classify and key: standalone values classified like extraction, with the same dedupe keys', () => {
+  const NXI = load();
+  const X = NXI.extract;
+  assert.deepEqual({ ...X.classify(' 8.8.8.8 ') }, { value: '8.8.8.8', type: 'ipv4' });
+  assert.deepEqual({ ...X.classify('10.1.2.3') }, { value: '10.1.2.3', type: 'ipv4', reserved: 'private (RFC 1918)' });
+  assert.deepEqual({ ...X.classify('2001:DB8::1') }, { value: '2001:db8::1', type: 'ipv6', reserved: 'documentation' });
+  assert.deepEqual({ ...X.classify('DNS.Google.') }, { value: 'dns.google', type: 'domain' });
+  for (const bad of ['not a host', 'foo.invalidtld', '<img src=x onerror=alert(1)>.example.com', '', '   ', `${'a'.repeat(300)}.com`,
+    `${'a'.repeat(64)}.example.com`, 'example..com', null, 42, '8.8.8.8:53', 'http://example.com']) {
+    assert.equal(X.classify(bad), null, String(bad));
+  }
+  // Every extracted IOC's key equals the key of its own value classified standalone.
+  const r = X.extract(`${SAMPLE} 2001:DB8:0:0:0:0:0:1 Evil.Example.NET`);
+  for (const g of ['ips', 'domains', 'hashes']) for (const ioc of r[g]) assert.equal(X.key(X.classify(ioc.value)), X.key(ioc));
+  assert.equal(X.key(X.classify('2001:db8:0:0:0:0:0:1')), X.key(X.classify('2001:db8::1')));
+  assert.equal(X.key({ value: 'x', type: 'nope' }), null);
+});
+
+test('added store: classifies, rejects invalid values, skips duplicates against the extraction and earlier adds', () => {
+  const NXI = load();
+  const store = NXI.app.createAdded();
+  store.merge(NXI.extract.extract(SAMPLE)); // 198.51.100.7, 2001:db8::1, 8.8.8.8, evil.example.net, hash
+  const res = store.add(['DNS.google', 'indus.capgemini.com', 'not a host', 'foo.invalidtld', '<img src=x onerror=alert(1)>.example.com',
+    '', 'x'.repeat(300), 'EVIL.example.net', '2001:DB8:0:0:0:0:0:1', '8.8.8.8', 'dns.google', '10.1.2.3', '2001:db8::2'], ORIGIN);
+  assert.deepEqual(Array.from(res.added, (i) => i.value), ['dns.google', 'indus.capgemini.com', '10.1.2.3', '2001:db8::2']);
+  assert.deepEqual({ ...res.skipped }, { duplicate: 4, invalid: 5 });
+  assert.equal(res.added[2].reserved, 'private (RFC 1918)');
+  assert.deepEqual({ ...res.added[0].added }, { from: '8.8.8.8', field: 'Hostnames' });
+  assert.equal(store.count(), 4);
+  assert.deepEqual(Array.from(store.list(), (i) => i.value), ['dns.google', 'indus.capgemini.com', '10.1.2.3', '2001:db8::2']);
+  // a second add of the same values is a no-op
+  const again = store.add(['dns.google', '2001:0db8::2'], ORIGIN);
+  assert.equal(again.added.length, 0);
+  assert.equal(again.skipped.duplicate, 2);
+  // has(): extracted or added; isAdded(): added only
+  assert.ok(store.has('Evil.Example.Net') && store.has('dns.google') && store.has('2001:db8:0::2'));
+  assert.ok(!store.has('example.org') && !store.has('junk'));
+  assert.ok(store.isAdded('dns.google') && !store.isAdded('evil.example.net'));
+  // remove and clear
+  assert.ok(store.remove('DNS.GOOGLE'));
+  assert.ok(!store.remove('dns.google'));
+  assert.equal(store.count(), 3);
+  store.clear();
+  assert.equal(store.count(), 0);
+  assert.ok(!store.has('indus.capgemini.com'));
+});
+
+test('added store: merge puts added rows after the extracted rows of their group, without mutating its input', () => {
+  const NXI = load();
+  const store = NXI.app.createAdded();
+  const r = NXI.extract.extract(SAMPLE);
+  const before = JSON.stringify(r);
+  store.merge(r);
+  store.add(['104.20.23.154', 'dns.google', '172.66.147.243'], { from: 'example.com', field: 'A records' });
+  const m = store.merge(r);
+  assert.equal(JSON.stringify(r), before);
+  assert.notEqual(m.ips, r.ips);
+  assert.deepEqual(Array.from(m.ips, (i) => i.value), [...Array.from(r.ips, (i) => i.value), '104.20.23.154', '172.66.147.243']);
+  assert.deepEqual(Array.from(m.domains, (i) => i.value), ['evil.example.net', 'dns.google']);
+  assert.deepEqual(Array.from(m.hashes, (i) => i.value), [H]);
+  assert.equal(m.total, r.total + 3);
+  assert.equal(m.added, 3);
+  assert.equal(m.truncated, false);
+  assert.equal(m.domains[1].added.from, 'example.com');
+});
+
+test('added store: extracted wins: a value the memo now contains is dropped from the store', () => {
+  const NXI = load();
+  const store = NXI.app.createAdded();
+  store.merge(NXI.extract.extract(SAMPLE));
+  store.add(['dns.google', '2001:db8::2'], ORIGIN);
+  const m = store.merge(NXI.extract.extract(`${SAMPLE} DNS.GOOGLE 2001:db8:0:0:0:0:0:2`));
+  assert.equal(m.domains.filter((i) => i.value === 'dns.google').length, 1);
+  assert.ok(!m.domains.find((i) => i.value === 'dns.google').added);
+  assert.equal(m.ips.filter((i) => i.value.startsWith('2001:db8:0') || i.value === '2001:db8::2').length, 1);
+  assert.equal(store.count(), 0);
+  // memo loses it again: it is gone (dropped, not hidden)
+  assert.equal(store.merge(NXI.extract.extract(SAMPLE)).domains.length, 1);
+});
+
+test('added IOCs: selectable, listed in list order in the block message, kept by setResult, dropped when removed', () => {
+  const NXI = load();
+  const store = NXI.app.createAdded();
+  const r = NXI.extract.extract(SAMPLE);
+  store.merge(r);
+  store.add(['dns.google', '192.0.2.10'], ORIGIN);
+  const sel = NXI.app.createSelection();
+  let m = store.merge(r);
+  sel.setResult(m);
+  const dns = m.domains.find((i) => i.value === 'dns.google');
+  const ip = m.ips.find((i) => i.value === '192.0.2.10');
+  sel.set(dns, true);
+  sel.set(r.domains[0], true);
+  sel.set(ip, true);
+  sel.set(r.ips[0], true);
+  assert.equal(sel.message(NXI.app.PREAMBLE, 'raw'), 'SOC please block:\n198.51.100.7\n192.0.2.10\nevil.example.net\ndns.google');
+  m = store.merge(NXI.extract.extract(`${SAMPLE} extra words`)); // memo edit
+  sel.setResult(m);
+  assert.equal(sel.count(), 4);
+  store.remove('dns.google');
+  sel.setResult(store.merge(r));
+  assert.deepEqual(Array.from(sel.selected(), (i) => i.value), ['198.51.100.7', '192.0.2.10', 'evil.example.net']);
+});
+
+test('Copy all includes added rows in list order, defanged correctly', () => {
+  const NXI = load();
+  const store = NXI.app.createAdded();
+  const r = NXI.extract.extract('198.51.100.7 evil.example.net');
+  store.merge(r);
+  store.add(['dns.google', '2001:db8::2', '192.0.2.10'], ORIGIN);
+  const m = store.merge(r);
+  assert.equal(NXI.extract.format(m, 'raw'), '198.51.100.7\n2001:db8::2\n192.0.2.10\nevil.example.net\ndns.google');
+  assert.equal(NXI.extract.format(m, 'defanged'), '198.51.100[.]7\n2001:db8:[:]2\n192.0.2[.]10\nevil.example[.]net\ndns[.]google');
+});
+
+test('added store is in memory only: nothing touches a stubbed localStorage', () => {
+  const calls = [];
+  const localStorage = new Proxy({}, { get: (_, k) => (...a) => { calls.push([k, ...a]); return null; } });
+  const NXI = load({ localStorage });
+  const store = NXI.app.createAdded();
+  store.merge(NXI.extract.extract(SAMPLE));
+  store.add(['dns.google'], ORIGIN);
+  store.merge(NXI.extract.extract(SAMPLE));
+  store.remove('dns.google');
+  assert.deepEqual(calls, []);
+});
