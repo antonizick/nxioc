@@ -20,9 +20,12 @@
 
   <header class="app-header">
     <h1 class="app-name">NXIOC Extractor</h1>
-    <p class="notice" id="notice">Clicking an IOC queries Google DNS, Shodan InternetDB, RIPEstat, RDAP registries, ipinfo and CIRCL. Pasted text never leaves this page.</p>
+    <!-- The notice is rewritten by app.js for the Live lookups / Auto-research state (§4.13); this is the default state. -->
+    <p class="notice" id="notice">Pasting starts background lookups of IPs, CIDRs and domains (one every 5 s) at Google DNS, Shodan InternetDB, RIPEstat, RDAP registries and ipinfo; clicking a hash also queries CIRCL. Pasted text never leaves this page; only the IOCs do.</p>
     <div class="toggles" role="group" aria-label="Preferences">
       <button type="button" class="toggle" id="toggle-live" aria-pressed="true">Live lookups</button>
+      <button type="button" class="toggle check" id="toggle-auto" aria-pressed="true" aria-describedby="auto-progress" title="Auto-research: look up listed IPs, CIDRs and domains in the background, one every 5 s">Auto-research</button>
+      <span class="auto-progress" id="auto-progress" hidden></span>
       <button type="button" class="toggle icon" id="toggle-sound" aria-pressed="false" aria-label="Sounds" title="Sounds">&#9834;</button>
       <button type="button" class="toggle icon" id="toggle-theme" aria-pressed="false" aria-label="Theme: dark" title="Theme: dark">&#9680;</button>
     </div>

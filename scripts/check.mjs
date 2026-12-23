@@ -87,7 +87,7 @@ report('fetch( only in src/lookup.js', scan([['fetch(', /\bfetch\s*\(/]], source
 }
 
 {
-  const allowed = new Set(['nxi.theme', 'nxi.sound', 'nxi.live']);
+  const allowed = new Set(['nxi.theme', 'nxi.sound', 'nxi.live', 'nxi.auto']); // nxi.auto: Phase 08a (ADR-0024)
   const problems = [];
   for (const { name, code } of sources.filter((s) => s.file !== 'index.html')) {
     // Raw text (comments kept off) of every nxi.* string literal that looks like a storage key.
@@ -95,7 +95,7 @@ report('fetch( only in src/lookup.js', scan([['fetch(', /\bfetch\s*\(/]], source
     for (const m of code.matchAll(/localStorage\.(?:getItem|setItem|removeItem)\(\s*(['"])([^'"]+)\1/g)) if (!allowed.has(m[2])) problems.push(`${name}: key ${m[2]}`);
     if (/\b(?:session|local)Storage\[|\bindexedDB\b|\bdocument\.cookie\b/.test(code)) problems.push(`${name}: other storage API`);
   }
-  report('localStorage keys limited to nxi.theme, nxi.sound, nxi.live', problems);
+  report('localStorage keys limited to nxi.theme, nxi.sound, nxi.live, nxi.auto', problems);
 }
 
 {

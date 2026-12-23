@@ -7,7 +7,17 @@ A walkthrough for analysts. The [README](../README.md) has the short version, th
 2. **Extracted IOCs (middle).** IPs, Networks (CIDR), Domains and Hashes, with counts, de-duplicated, in order of first appearance. Groups longer than 500 rows show a "Show N more" button; Copy all always copies the full list. Private and reserved addresses carry a marker. Each row starts with a checkbox that selects it for the block message; selected rows get a tick, an accent bar on the left and a tinted fill. Above the list sits the two-line **preamble pane** (see "Block message" below).
 3. **Buttons (right).** **Raw** and **Defanged** (one is always active) and **Copy all**, which copies the visible list in the current mode, one IOC per line. The line under the list announces counts and copy results.
 
-Header: the **Live lookups** toggle, optional **custom link** button, **Sounds** and **Theme**. A one-line notice names the services a click contacts.
+Header: the **Live lookups** toggle, the **Auto-research** toggle with its progress count, optional **custom link** button, **Sounds** and **Theme**. A one-line notice says what leaves the page in the current mode and which services are contacted.
+
+### Auto-research (background lookups)
+With **Auto-research** ticked (a filled box with ✓; the default), the app looks up the listed IPs, CIDRs and domains in the background after you paste, so a click usually opens a card that is already complete (ADR-0024, spec §4.13).
+- **Order and pace.** About 1 s after the list stops changing, it starts with the first IP, then the CIDRs, then the domains, then rows you added from cards. One IOC at a time, with a 5 s pause after each one finishes (a domain includes its resolved IP). The count beside the button (`3/14`) shows how many listed IOCs are done; it disappears when all are.
+- **Clicks go first.** Clicking an IOC that has not been reached yet looks it up next, as without Auto-research; it is then not looked up again. An IOC that is already done opens instantly with no new request.
+- **Not researched:** hashes (they load when clicked) and private/reserved values (never looked up).
+- **Stopping.** Untick it (nothing new starts; an IOC already being looked up finishes), empty the memo, or turn **Live lookups** off (everything stops at once). While Live lookups is off the Auto-research button is dashed and greyed out and keeps its own setting.
+- **Rate limit.** If Shodan InternetDB answers "too many requests", auto-research pauses for the rest of the page session and the count reads "paused: Shodan rate limit". Clicks still work; reload later to start again.
+- **Your choice is remembered** in this browser (`localStorage` key `nxi.auto`). To forget it, click the button back, or clear the site's storage (DevTools → Application → Local storage → remove `nxi.auto`).
+- **Changing the defaults.** Open `src/app.js` and edit the settings block at the top: `AUTO_RESEARCH_DEFAULT = true` (or `false` to start unticked in a browser that has no remembered choice) and `AUTO_RESEARCH_DELAY_MS = 5000` (the pause in milliseconds; values below 1000 become 1000). Reload the page.
 
 ### CIDR blocks (Networks group)
 An address followed by a prefix length, such as `203.0.113.0/24` or `2001:db8::/32`, is listed as one **CIDR** under **Networks (CIDR)**, between IPs and Domains (ADR-0022, spec §4.12). Defanged text works (`203[.]0[.]113[.]0/24`). Not CIDRs: a slash after a URL host (`hxxp://203.0.113.45/24` gives the IP `203.0.113.45`), a length that is too long or has a leading zero (`/33`, `/024`), and dates (`10/12/2024`). Two spellings of the same network count once (`203.0.113.45/24` and `203.0.113.0/24`; the first one written is shown).
@@ -86,7 +96,8 @@ It is "indicators, not a verdict". It uses **only Shodan InternetDB data** for t
 The reasons list red tags first, then other tags, CVE count and port count. Amber does not mean malicious: a CDN host such as `example.com`'s address is amber because it is shared infrastructure. Gray does not mean safe. Use VirusTotal for reputation.
 
 ## 6. Privacy switches
-- **Live lookups off** for sensitive investigations: no request is made on click (including no DNS resolution, which can tip off a domain's owner). See the README's *Privacy and opsec*.
-- Preferences (theme, sounds, live lookups) are the only things stored, in `localStorage`.
+- **Auto-research off** to send nothing until you click: with it on, every listed IP, CIDR and domain is sent in the background, and every listed domain is resolved (which can tip off a domain's owner).
+- **Live lookups off** for sensitive investigations: no request is made at all (including no DNS resolution). See the README's *Privacy and opsec*.
+- Preferences (theme, sounds, live lookups, auto-research) are the only things stored, in `localStorage`.
 - **Sounds** (off by default) play a soft hover and click blip after your first interaction; the audio context is created only on a user gesture.
 - With `prefers-reduced-motion`, the background animation and card transitions are off.

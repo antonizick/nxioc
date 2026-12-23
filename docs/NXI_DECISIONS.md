@@ -27,7 +27,7 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 | ADR-0021 | 2026-12-15 18:54 CST | Hardening from Phase 07 QA: clip card values and lists, cap tag reasons and response size, stop soft-wrapping a memo over 256 KiB | Accepted | 07 |
 | ADR-0022 | 2026-12-15 19:15 CST | CIDR blocks as an IOC type: card Add on CIDR rows, a "Networks (CIDR)" list group, CIDRs extracted from pasted text, a network-only card (RDAP + RIPEstat), every CIDR shown is added | Accepted (intake; implemented 2026-12-15 19:43 CST, Phase 07a; addendum) | 07a |
 | ADR-0023 | 2026-12-15 20:58 CST | Repository is public from the 1.0.0 release (supersedes the private half of ADR-0004) | Accepted | 08 |
-| ADR-0024 | 2026-12-23 08:13 CST | Auto-research: prefetch lookups for every listed IP, CIDR and domain on a cascading timer (default 5 s between IOCs), header control on by default from `AUTO_RESEARCH_DEFAULT`, last choice remembered (`nxi.auto`), Live lookups off wins; amends S2 | Accepted (intake; Phase 08a implements) | 08a |
+| ADR-0024 | 2026-12-23 08:13 CST | Auto-research: prefetch lookups for every listed IP, CIDR and domain on a cascading timer (default 5 s between IOCs), header control on by default from `AUTO_RESEARCH_DEFAULT`, last choice remembered (`nxi.auto`), Live lookups off wins; amends S2 | Accepted; implemented (addendum 2026-12-23 09:13 CST) | 08a |
 | ADR-0025 | 2026-12-23 08:13 CST | AbuseIPDB launch button for IPs, domains and CIDRs, link-out only, each URL form browser-verified | Accepted (intake; Phase 08b implements) | 08b |
 | ADR-0026 | 2026-12-23 08:28 CST | Research (launch) buttons on every IOC row: far right, always visible, compact labels with a brand-colour accent, same set as the card footer | Accepted (intake; Phase 08c implements) | 08c |
 
@@ -301,6 +301,16 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 5. **S2 is amended**: with Auto-research on, listed IOCs leave the page without a click; the header notice must say so in each state. Pasted text still never leaves the page.
 6. Defaults left to Phase 08a, with reasons in its prompt: scheduler in `src/lookup.js`, a ~1 s settle time before the first IOC, delay clamped to ≥ 1000 ms, pause for the session on the first InternetDB 429 (ipinfo limits do not pause), a visible checked cue and a non-announcing progress count.
 **Consequences.** Spec amendment §4.13 and the threat model (T8, T10, T13) change in Phase 08a. README "Privacy and opsec" must tell analysts to untick Auto-research or turn Live lookups off for sensitive cases.
+
+**Addendum (2026-12-23 09:13 CST, Phase 08a).** How the defaults in item 6 were built and checked:
+- **Scheduler placement.** In `src/lookup.js`, which owns the queue and the cache, so `fetch` stays there (S3) and the scheduler can see when the queue is idle and when a record is done. `app.js` only passes the current list (`prefetch`) or stops it (`cancelPrefetch`).
+- **Three gates.** The next background IOC starts only when (1) the settle time (1000 ms) after the last list change has passed, (2) the delay has passed since the previous background IOC was done, and (3) the queue is idle (a hook when the queue drains, no polling). Separate gates mean a list change during the 5 s wait never shortens the wait, and a clicked card never queues behind background jobs.
+- **Progress from the cache.** `done` counts listed values whose record is done, including values the analyst clicked, so the count never runs backwards and a click is not researched twice.
+- **Delay clamping.** `< 1000` → 1000 ms, not finite → 5000 ms (`NXI.lookup.clampDelay`, mirrored by `NXI.app.autoDelay` for the notice text).
+- **429 pause.** Any InternetDB 429, background or click, pauses auto-research for the page session: Shodan's limit lasts about an hour (§4.7 C4), so more background traffic would only produce more "unavailable" cards. ipinfo's keyless 401/403/429 are expected (R9) and do not pause.
+- **Checked cue.** Nick asked for a "radio button … checked". A lone radio cannot be unchecked, so it is a toggle button with checkbox semantics (`aria-pressed`) and a CSS-drawn box: empty when off, accent-filled with ✓ (U+2713 with the text-presentation selector) when on. A ☐/☑ glyph was tried first and rendered as a colour emoji in Chromium, so it was replaced. The ✓ is `--on-accent` on `--accent` (pair already AA-checked).
+- **Progress cue.** A `span#auto-progress` beside the control, referenced by the button's `aria-describedby`, not a live region; only the pause is announced, once, through the status line.
+- **Verified:** Chromium 159 and Brave 159 over `file://`, sample paste at 1500 ms and a 4-IOC run at the real 5000 ms (`docs/NXI_QA.md` §12).
 
 ## ADR-0025: AbuseIPDB launch button
 **Recorded.** 2026-12-23 08:13 CST (`/phase-add` intake for Phase 08b; Nick's request and answer in session)

@@ -1,10 +1,16 @@
 // NXI lookup.js: keyless lookup engine: source table, sequential queue, session cache, pure normalisers, indicators rule.
-// No DOM access. The only file allowed to call fetch( (S3); requests happen only through run(), i.e. on click (S2).
+// No DOM access. The only file allowed to call fetch( (S3); requests happen only through run(): on click, or for a
+// listed IP, CIDR or domain from the auto-research scheduler below (prefetch, §4.13 amends S2; ADR-0024).
 (function (root) {
   'use strict';
   const NXI = (root.NXI = root.NXI || {});
 
-  const config = { gapMs: 250, timeoutMs: 8000, maxResponseChars: 2000000 }; // R8; size cap: Phase 07 (ADR-0021)
+  const config = { gapMs: 250, timeoutMs: 8000, maxResponseChars: 2000000, settleMs: 1000 }; // R8; size cap: Phase 07 (ADR-0021)
+  // Auto-research (ADR-0024): the pause between background IOCs is clamped to at least MIN_DELAY_MS; a value that is not
+  // a finite number falls back to DEFAULT_DELAY_MS. settleMs (above) is the quiet time after the last list change.
+  const DEFAULT_DELAY_MS = 5000;
+  const MIN_DELAY_MS = 1000;
+  const PREFETCH_TYPES = ['ipv4', 'ipv6', 'cidr', 'domain']; // hashes stay click-only (ADR-0024 #2)
   const DAY_MS = 86400000;
 
   // ---------------------------------------------------------------- small pure helpers
@@ -371,7 +377,7 @@
 
   function step() {
     const job = queue.shift();
-    if (!job) { busy = false; return; }
+    if (!job) { busy = false; onIdle(); return; }
     stats.requests++;
     stats.inFlight++;
     if (stats.inFlight > stats.maxInFlight) stats.maxInFlight = stats.inFlight;
@@ -380,7 +386,7 @@
       current = null;
       try { job.done(result); } catch (e) { /* a failing consumer must not stop the queue */ }
       if (queue.length) schedule(step, config.gapMs);
-      else schedule(function () { if (queue.length) step(); else busy = false; }, config.gapMs);
+      else schedule(function () { if (queue.length) step(); else { busy = false; onIdle(); } }, config.gapMs);
     });
   }
 
@@ -496,6 +502,11 @@
       try { out = src.parse(result.json, result.status) || UNAVAILABLE; } catch (e) { out = UNAVAILABLE; }
     }
     rec.entry.sources[src.id] = out.state;
+    // An InternetDB 429 still renders as "unavailable" (R9) but is kept apart so auto-research can pause (ADR-0024).
+    if (src.id === 'internetdb' && result && result.ok && result.status === 429) {
+      rec.entry.rateLimited = (rec.entry.rateLimited || []).concat(['internetdb']);
+      pausePrefetch('rate-limit');
+    }
     if (out.fields) Object.keys(out.fields).forEach(function (name) { mergeSection(rec.entry.sections, name, out.fields[name], src.id); });
     if (out.resolve && rec.entry.type === 'domain') resolveChild(rec, out.resolve);
     rec.pending--;
@@ -546,17 +557,26 @@
 
   // Start (or replay) the lookups for one clicked IOC. Never throws; returns the live entry.
   // opts.live === false (A5) makes no request. onUpdate(entry) runs synchronously once, then after every source.
+  // Why an IOC makes no request ('invalid' | 'reserved'), or null when it may be looked up. Live lookups is separate.
+  function precheck(ioc) {
+    const value = ioc && typeof ioc.value === 'string' ? ioc.value : '';
+    const re = ioc && VALID[ioc.type];
+    if (!re || !re.test(value)) return 'invalid';
+    const net = ioc.type === 'cidr' ? cidrInfo(value) : null;
+    if (ioc.type === 'cidr' && !net) return 'invalid';
+    if ((ioc.type === 'ipv4' || ioc.type === 'ipv6') && (ioc.reserved || classify(value))) return 'reserved';
+    if (net && (ioc.reserved || net.reserved)) return 'reserved'; // R6 for ranges
+    return null;
+  }
+
   function run(ioc, onUpdate, opts) {
     try {
       const o = opts || {};
       const value = ioc && typeof ioc.value === 'string' ? ioc.value : '';
-      const re = ioc && VALID[ioc.type];
-      if (!re || !re.test(value)) return deliver(skipped(ioc, 'invalid'), onUpdate);
-      const net = ioc.type === 'cidr' ? cidrInfo(value) : null;
-      if (ioc.type === 'cidr' && !net) return deliver(skipped(ioc, 'invalid'), onUpdate);
+      const why = precheck(ioc);
+      if (why === 'invalid') return deliver(skipped(ioc, 'invalid'), onUpdate);
       if (o.live === false) return deliver(skipped(ioc, 'live-off'), onUpdate);
-      if ((ioc.type === 'ipv4' || ioc.type === 'ipv6') && (ioc.reserved || classify(value))) return deliver(skipped(ioc, 'reserved'), onUpdate);
-      if (net && (ioc.reserved || net.reserved)) return deliver(skipped(ioc, 'reserved'), onUpdate); // R6 for ranges
+      if (why) return deliver(skipped(ioc, why), onUpdate);
       let rec = records.get(value);
       if (!rec) rec = createRecord({ value: value, type: ioc.type });
       if (rec.entry.status !== 'done' && typeof onUpdate === 'function') rec.listeners.add(onUpdate);
@@ -576,6 +596,7 @@
 
   // Live lookups switched OFF (A5): drop pending requests, abort the one in flight, forget unfinished entries.
   function abortPending() {
+    cancelPrefetch();
     queue.length = 0;
     if (current && current.controller) { try { current.controller.abort(); } catch (e) { /* ignore */ } }
     records.forEach(function (rec, key) {
@@ -587,6 +608,122 @@
       rec.listeners.forEach(function (fn) { safeCall(fn, rec.entry); });
       rec.listeners.clear();
     });
+  }
+
+  // ---------------------------------------------------------------- auto-research scheduler (§4.13, ADR-0024)
+  // One background IOC at a time. The next one starts only when all three gates are open: the settle time after the last
+  // list change has passed, delayMs has passed since the previous background IOC's record was done (a domain is done
+  // when its resolved IP is), and the global queue is idle (so a clicked card's jobs never wait behind background ones).
+  // Cached, reserved and invalid values are skipped without spending a delay slot. A click goes through run() as usual;
+  // its value then has a record, so the scheduler skips it. An InternetDB 429 pauses it for the rest of the session.
+  const bg = {
+    list: [],          // eligible { value, type, reserved } in research order (this list's total)
+    next: 0,           // index of the next candidate in list
+    delayMs: DEFAULT_DELAY_MS,
+    current: null,     // value being researched in the background
+    settleTimer: null, delayTimer: null,
+    settled: false, delayed: true, waitIdle: false,
+    paused: false, reason: null,
+    listeners: new Set(),
+  };
+
+  function clampDelay(v) {
+    if (typeof v !== 'number' || !isFinite(v)) return DEFAULT_DELAY_MS;
+    return v < MIN_DELAY_MS ? MIN_DELAY_MS : v;
+  }
+  function clearTimer(name) {
+    if (bg[name] !== null) { timers().clear.call(root, bg[name]); bg[name] = null; }
+  }
+  function bgNotify() {
+    const s = prefetchStatus();
+    bg.listeners.forEach(function (fn) { try { fn(s); } catch (e) { /* the UI's problem */ } });
+  }
+
+  // Replace the background list with the listed IOCs (any order the caller gives; app.js passes list order).
+  function prefetch(iocs, opts) {
+    bg.delayMs = clampDelay(opts && opts.delayMs);
+    const seen = new Set();
+    bg.list = [];
+    (Array.isArray(iocs) ? iocs : []).forEach(function (ioc) {
+      if (!ioc || PREFETCH_TYPES.indexOf(ioc.type) === -1 || precheck(ioc) || seen.has(ioc.value)) return;
+      seen.add(ioc.value);
+      bg.list.push({ value: ioc.value, type: ioc.type, reserved: ioc.reserved });
+    });
+    bg.next = 0;
+    if (bg.paused) { bgNotify(); return prefetchStatus(); }
+    clearTimer('settleTimer');
+    bg.settled = false;
+    if (remaining()) bg.settleTimer = timers().set.call(root, function () { bg.settleTimer = null; bg.settled = true; tick(); }, config.settleMs);
+    bgNotify();
+    return prefetchStatus();
+  }
+
+  function remaining() {
+    for (let i = bg.next; i < bg.list.length; i++) if (!records.has(bg.list[i].value)) return true;
+    return false;
+  }
+
+  function tick() {
+    if (bg.paused || bg.current !== null || !bg.settled || !bg.delayed) return;
+    if (busy || queue.length) { bg.waitIdle = true; return; }
+    bg.waitIdle = false;
+    while (bg.next < bg.list.length && records.has(bg.list[bg.next].value)) bg.next++; // cached or clicked: no slot spent
+    if (bg.next >= bg.list.length) { bgNotify(); return; }
+    const ioc = bg.list[bg.next++];
+    bg.current = ioc.value;
+    run(ioc, function (entry) { backgroundUpdate(ioc.value, entry); }, { live: true });
+    bgNotify();
+  }
+
+  function backgroundUpdate(value, entry) {
+    if (bg.current !== value || !entry || entry.status !== 'done') return;
+    bg.current = null;
+    if (entry.cancelled || bg.paused) { bgNotify(); return; }
+    bg.delayed = false;
+    clearTimer('delayTimer');
+    bg.delayTimer = timers().set.call(root, function () { bg.delayTimer = null; bg.delayed = true; tick(); }, bg.delayMs);
+    bgNotify();
+  }
+
+  function onIdle() {
+    if (bg.waitIdle) { bg.waitIdle = false; schedule(tick, 0); }
+  }
+
+  // Stop: nothing new starts. A background IOC already in flight finishes and fills the cache.
+  function cancelPrefetch() {
+    clearTimer('settleTimer');
+    bg.list = [];
+    bg.next = 0;
+    bg.current = null;
+    bg.settled = false;
+    bg.waitIdle = false;
+    bgNotify();
+  }
+
+  function pausePrefetch(reason) {
+    if (bg.paused) return;
+    bg.paused = true;
+    bg.reason = reason;
+    clearTimer('settleTimer');
+    clearTimer('delayTimer');
+    bg.delayed = true;
+    bg.next = bg.list.length;
+    bg.current = null;
+    bg.waitIdle = false;
+    bgNotify();
+  }
+
+  // { active, done, total, paused, reason }: done counts listed values whose lookups have finished (clicked ones too).
+  function prefetchStatus() {
+    let done = 0;
+    bg.list.forEach(function (ioc) { const r = records.get(ioc.value); if (r && r.entry.status === 'done') done++; });
+    const active = !bg.paused && (bg.current !== null || remaining());
+    return { active: active, done: done, total: bg.list.length, paused: bg.paused, reason: bg.reason };
+  }
+
+  function onPrefetch(fn) {
+    if (typeof fn === 'function') bg.listeners.add(fn);
+    return function () { bg.listeners.delete(fn); };
   }
 
   // 'loading' | 'ready' | 'unavailable' for one card section of an entry (R9).
@@ -605,6 +742,14 @@
     prioritize: prioritize,
     unsubscribe: unsubscribe,
     abortPending: abortPending,
+    prefetch: prefetch,
+    cancelPrefetch: cancelPrefetch,
+    prefetchStatus: prefetchStatus,
+    onPrefetch: onPrefetch,
+    clampDelay: clampDelay,
+    DEFAULT_DELAY_MS: DEFAULT_DELAY_MS,
+    MIN_DELAY_MS: MIN_DELAY_MS,
+    PREFETCH_TYPES: PREFETCH_TYPES,
     sectionState: sectionState,
     indicators: indicators,
     flag: flag,
@@ -619,6 +764,7 @@
       if (c && num(c.gapMs) !== null) config.gapMs = c.gapMs;
       if (c && num(c.timeoutMs) !== null) config.timeoutMs = c.timeoutMs;
       if (c && num(c.maxResponseChars) !== null) config.maxResponseChars = c.maxResponseChars;
+      if (c && num(c.settleMs) !== null) config.settleMs = c.settleMs;
     },
     _stats: function () {
       return { queued: queue.length, inFlight: stats.inFlight, requests: stats.requests, maxInFlight: stats.maxInFlight, cached: records.size };
@@ -629,6 +775,10 @@
       stats.requests = 0; stats.inFlight = 0; stats.maxInFlight = 0;
       busy = false;
       current = null;
+      clearTimer('settleTimer');
+      clearTimer('delayTimer');
+      bg.list = []; bg.next = 0; bg.current = null; bg.settled = false; bg.delayed = true; bg.waitIdle = false;
+      bg.paused = false; bg.reason = null; bg.listeners.clear();
     },
   };
 })(globalThis);

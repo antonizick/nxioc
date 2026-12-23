@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+- **Auto-research** (Phase 08a, ADR-0024, spec §4.13): a header toggle, ticked by default, that looks up every listed IP, CIDR and domain in the background after a paste, one IOC at a time with a 5 s pause after each, so cards open already filled in. A click always goes first; hashes and private/reserved values are never auto-researched; a small count (`3/14`) shows progress. Defaults are editable at the top of `src/app.js` (`AUTO_RESEARCH_DEFAULT`, `AUTO_RESEARCH_DELAY_MS`, clamped to at least 1000 ms); the last choice is remembered in `localStorage` as `nxi.auto`. Auto-research pauses for the page session on the first Shodan InternetDB 429.
+- `NXI.lookup.prefetch`, `cancelPrefetch`, `prefetchStatus`, `onPrefetch`, `clampDelay`; `tests/autoresearch.test.mjs` (19 tests); `scripts/qa_browser.mjs auto` scenario (other scenarios now preset Auto-research off).
+
+### Changed
+- **Privacy behaviour** (amends spec S2 and S4): with Auto-research on (the default), listed IPs, CIDRs and domains are sent to the lookup sources without a click (only the IOC values, never the pasted text). The header notice states what is sent in each state (Auto on, Auto off = the 1.0.0 text, Live lookups off). Untick Auto-research for 1.0.0 click-only behaviour; Live lookups off still sends nothing. README *Privacy and opsec*, user guide, SECURITY and the threat model (T8, T10, T13, new T17) updated.
+- The Auto-research control is shown disabled while Live lookups is off; `scripts/check.mjs` allows the `nxi.auto` storage key.
+
 ## [1.0.0] - 2026-12-15 20:57 CST
 
 First release. The entries below were written phase by phase; this is the whole build (plan phases 01 to 07a). Distributed as a folder or the reproducible `dist/nxioc-1.0.0.zip`; the repository is public (Nick's decision at release, 2026-12-15 20:57 CST; ADR-0023).

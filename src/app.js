@@ -1,5 +1,5 @@
 // NXI app.js: wiring: theme, preferences, memo input, IOC list rendering, Raw/Defanged/Copy all.
-// Preferences only in localStorage (S4): nxi.theme, nxi.sound, nxi.live. DOM built with textContent only (S1).
+// Preferences only in localStorage (S4): nxi.theme, nxi.sound, nxi.live, nxi.auto. DOM built with textContent only (S1).
 //
 // ===== Custom header link (edit these two lines) ================================================
 // A button shown to the left of "Live lookups" that opens CUSTOM_LINK_URL in a new tab.
@@ -14,13 +14,27 @@ const CUSTOM_LINK_URL = '';
 // Raw/Defanged mode. Leave it '' for a message of IOC lines only. Example: 'Please add to the firewall blocklist:'.
 const PREAMBLE = 'SOC please block: ';
 //
+// ===== Auto-research (edit these two lines) =====================================================
+// With Auto-research on, the app looks up every listed IP, CIDR and domain in the background after a paste, one at a
+// time, so a click opens a card that is already filled in. Hashes are never looked up until clicked. "Live lookups" off
+// always wins: then nothing leaves the page.
+// AUTO_RESEARCH_DEFAULT: true = the "Auto-research" button starts switched on in a browser that has not used the app
+// before; false = it starts off (requests only when an IOC is clicked, as in version 1.0.0). Once someone clicks the
+// button, their choice is remembered in that browser (localStorage key nxi.auto) and wins over this line. To make an
+// edited default take effect again, click the button back, or clear the site's storage in the browser.
+const AUTO_RESEARCH_DEFAULT = true;
+// AUTO_RESEARCH_DELAY_MS: the pause, in milliseconds, between one IOC's research finishing and the next one starting.
+// 5000 = 5 seconds. It keeps the app under the keyless sources' rate limits (Shodan InternetDB answers "too many
+// requests" when asked too often). Values below 1000 are raised to 1000; anything that is not a number means 5000.
+const AUTO_RESEARCH_DELAY_MS = 5000;
+//
 // ===== Release version (shown in the page footer) ===============================================
 const VERSION = '1.0.0';
 // ================================================================================================
 (function (root) {
   'use strict';
   const NXI = (root.NXI = root.NXI || {});
-  const KEYS = { theme: 'nxi.theme', sound: 'nxi.sound', live: 'nxi.live' };
+  const KEYS = { theme: 'nxi.theme', sound: 'nxi.sound', live: 'nxi.live', auto: 'nxi.auto' };
   const DEBOUNCE_MS = 150;
   // Above this many characters the memo stops soft-wrapping: the browser's own layout of a wrapped multi-MB textarea
   // costs one 500-700 ms task on a 2 MiB paste; unwrapped it is 250-420 ms (Phase 07 measurement, ADR-0021).
@@ -519,6 +533,86 @@ const VERSION = '1.0.0';
   // 'off' for a memo too large to soft-wrap cheaply, else 'soft' (ADR-0021).
   function memoWrap(length) { return typeof length === 'number' && length > NOWRAP_CHARS ? 'off' : 'soft'; }
 
+  // ================================================================ auto-research (pure parts tested in node:vm; ADR-0024)
+  // The delay actually used: below 1000 ms -> 1000; not a finite number -> 5000 (same rule as NXI.lookup.clampDelay).
+  function autoDelay(v) {
+    if (typeof v !== 'number' || !isFinite(v)) return 5000;
+    return v < 1000 ? 1000 : v;
+  }
+  // "5 s", "1.5 s", "12 s".
+  function seconds(ms) { return String(Math.round(ms / 100) / 10) + ' s'; }
+
+  // The header notice for each state (§4.13): what leaves the page, and when.
+  const NOTICE_CLICK = 'Clicking an IOC queries Google DNS, Shodan InternetDB, RIPEstat, RDAP registries, ipinfo and CIRCL. Pasted text never leaves this page.';
+  function noticeText(live, auto, delayMs) {
+    if (!live) return 'Live lookups are off: nothing leaves this page.';
+    if (!auto) return NOTICE_CLICK;
+    return 'Pasting starts background lookups of IPs, CIDRs and domains (one every ' + seconds(autoDelay(delayMs)) +
+      ') at Google DNS, Shodan InternetDB, RIPEstat, RDAP registries and ipinfo; clicking a hash also queries CIRCL. ' +
+      'Pasted text never leaves this page; only the IOCs do.';
+  }
+
+  // The IOCs auto-research takes from a rendered list result: extracted IPs, CIDRs and domains in list order, then the
+  // added rows (ADR-0020) in list order. Hashes are left out here; reserved and invalid values are skipped by lookup.js.
+  function autoTargets(result) {
+    const r = result || EMPTY_RESULT;
+    const rows = [];
+    ['ips', 'cidrs', 'domains'].forEach(function (g) { (r[g] || []).forEach(function (ioc) { rows.push(ioc); }); });
+    return rows.filter(function (ioc) { return !ioc.added; }).concat(rows.filter(function (ioc) { return !!ioc.added; }));
+  }
+
+  // The short cue beside the button: '' when idle, '3/14' while running, the pause note when paused.
+  function progressText(status) {
+    const s = status || {};
+    if (s.paused) return s.reason === 'rate-limit' ? 'paused: Shodan rate limit' : 'paused';
+    if (!s.active || !s.total) return '';
+    return s.done + '/' + s.total;
+  }
+
+  // The header control, its progress cue and the notice. Live off always wins (ADR-0005): the control shows as
+  // disabled (its own state kept) and nothing is prefetched. Every list render calls sync() (list.onRender).
+  function bindAutoResearch(button, cue, notice, list, say) {
+    const delay = autoDelay(AUTO_RESEARCH_DELAY_MS);
+    const L = function () { return NXI.lookup; };
+    const help = 'Auto-research: look up listed IPs, CIDRs and domains in the background, one every ' + seconds(delay);
+    // Registered before bindBooleanPref's own listener, so a click on the disabled control changes nothing.
+    button.addEventListener('click', function (e) {
+      if (button.getAttribute('aria-disabled') === 'true') { e.stopImmediatePropagation(); say('Auto-research needs Live lookups on.'); }
+    });
+    const state = bindBooleanPref(button, KEYS.auto, AUTO_RESEARCH_DEFAULT === true);
+    let announcedPause = false;
+    function live() { return !!(NXI.prefs && NXI.prefs.live && NXI.prefs.live.on); }
+    function showCue(status) {
+      const text = live() && state.on ? progressText(status) : '';
+      cue.textContent = text;
+      cue.hidden = !text;
+      if (status && status.paused && !announcedPause) {
+        announcedPause = true;
+        say('Auto-research paused: Shodan rate limit. Clicking an IOC still looks it up.');
+      }
+    }
+    function sync() {
+      const on = live();
+      if (on) {
+        button.removeAttribute('aria-disabled');
+        button.title = help;
+      } else {
+        button.setAttribute('aria-disabled', 'true');
+        button.title = 'Auto-research is unavailable while Live lookups is off';
+      }
+      notice.textContent = noticeText(on, state.on, delay);
+      if (on && state.on && list.result.total) L().prefetch(autoTargets(list.result), { delayMs: delay });
+      else L().cancelPrefetch();
+      showCue(L().prefetchStatus());
+    }
+    button.setAttribute('aria-label', 'Auto-research');
+    L().onPrefetch(showCue);
+    button.addEventListener('click', sync);
+    sync();
+    state.sync = sync;
+    return state;
+  }
+
   // The custom header link from the settings at the top of this file: { label, url } or null when it should not appear.
   function customLink(label, url) {
     const text = typeof label === 'string' ? label.trim() : '';
@@ -711,10 +805,16 @@ const VERSION = '1.0.0';
       message: function () { return selection.message(PREAMBLE, NXI.display.mode); },
     };
     const updatePreamble = bindPreamble(byId('preamble'), byId('preamble-tip'), list, say);
-    list.onRender = updatePreamble;
+    // Auto-research (ADR-0024): every list change (paste, edit, Add, ✕, emptied memo) re-syncs the background list.
+    NXI.prefs.auto = bindAutoResearch(byId('toggle-auto'), byId('auto-progress'), byId('notice'), list, say);
+    list.onRender = function () { updatePreamble(); NXI.prefs.auto.sync(); };
     NXI.display.onChange(function (mode) { list.refreshMode(mode); NXI.card.refreshMode(mode); updatePreamble(); });
     // Live lookups switched off (A5): drop queued requests; an open card shows the "Live lookups are off" note.
-    byId('toggle-live').addEventListener('click', function () { if (!NXI.prefs.live.on) NXI.lookup.abortPending(); });
+    // Back on: Auto-research (if on) restarts from the current list.
+    byId('toggle-live').addEventListener('click', function () {
+      if (!NXI.prefs.live.on) NXI.lookup.abortPending();
+      NXI.prefs.auto.sync();
+    });
     // Sounds: the AudioContext is created or resumed only on a user gesture while Sounds is on (R16).
     byId('toggle-sound').addEventListener('click', function () { NXI.audio.prime(); });
     document.addEventListener('pointerdown', function () { NXI.audio.prime(); }, true);
@@ -730,7 +830,9 @@ const VERSION = '1.0.0';
     copyText: copyText, fallbackCopy: fallbackCopy, customLink: customLink, PAGE: PAGE,
     PREAMBLE: PREAMBLE, VERSION: VERSION, PREVIEW_CAP: PREVIEW_CAP,
     preambleLine: preambleLine, blockMessage: blockMessage, blockPreview: blockPreview, createSelection: createSelection,
-    createAdded: createAdded, memoWrap: memoWrap, NOWRAP_CHARS: NOWRAP_CHARS, cidrSize: cidrSize, BROAD: BROAD,
+    createAdded: createAdded, AUTO_RESEARCH_DEFAULT: AUTO_RESEARCH_DEFAULT, AUTO_RESEARCH_DELAY_MS: AUTO_RESEARCH_DELAY_MS,
+    autoDelay: autoDelay, noticeText: noticeText, autoTargets: autoTargets, progressText: progressText,
+    bindBooleanPref: bindBooleanPref, bindAutoResearch: bindAutoResearch, KEYS: KEYS, memoWrap: memoWrap, NOWRAP_CHARS: NOWRAP_CHARS, cidrSize: cidrSize, BROAD: BROAD,
   };
   if (root.document && typeof root.document.getElementById === 'function' && root.document.getElementById('memo')) init();
 })(globalThis);

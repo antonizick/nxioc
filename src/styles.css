@@ -104,6 +104,18 @@ body {
 .toggle:hover, .show-more:hover { border-color: var(--accent); }
 .toggle[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
 .toggle.icon { min-width: 2.2rem; text-align: center; }
+/* Auto-research (ADR-0024): a checkbox-style cue that reads as checked or unchecked without colour, a muted disabled
+   state while Live lookups is off, and a quiet progress count beside it (described by the button, not a live region). */
+/* A drawn box (no emoji glyph): empty when off, accent-filled with a ✓ (U+2713, text presentation) when on. */
+.toggle.check::before {
+  content: ""; display: inline-block; box-sizing: border-box; width: 0.95em; height: 0.95em; margin-right: 0.4em;
+  vertical-align: -0.12em; border: 1.5px solid currentColor; border-radius: 3px;
+  font-size: 0.95em; line-height: 0.8em; text-align: center; font-weight: 700;
+}
+.toggle.check[aria-pressed="true"]::before { content: "\2713\FE0E"; background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.toggle[aria-disabled="true"] { color: var(--muted); background: var(--bg); border-style: dashed; cursor: not-allowed; }
+.toggle.check[aria-disabled="true"]::before { background: transparent; border-color: var(--muted); color: var(--muted); }
+.auto-progress { align-self: center; font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .custom-link { display: inline-flex; align-items: center; text-decoration: none; } /* user-configured header link (app.js settings) */
 
 /* ===== Layout: three areas, left to right (sketch) ===== */
