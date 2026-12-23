@@ -43,3 +43,31 @@ test('abuseipdb: IPs and domains use /check/, hashes and unknown types get null'
   for (const [type, value] of [['md5', MD5], ['sha1', SHA1], ['sha256', SHA256], ['url', 'x']]) assert.equal(links.abuseipdb({ type, value }), null);
   for (const bad of [null, undefined, {}, { type: 'ipv4', value: '' }, { type: 'domain', value: 5 }]) assert.equal(links.abuseipdb(bad), null);
 });
+
+// Phase 08c (ADR-0026): one ordered list for the card footer and the row buttons.
+const { links: L } = loadNXI(['tlds.js', 'extract.js', 'links.js']);
+const ids = (ioc) => [...L.all(ioc)].map((l) => l.id);
+
+test('all: footer order VT, IPinfo, AbuseIPDB per type, hrefs from the single builders', () => {
+  assert.deepEqual(ids({ type: 'ipv4', value: '8.8.8.8' }), ['vt', 'ipinfo', 'abuseipdb']);
+  assert.deepEqual(ids({ type: 'ipv6', value: '2001:4860:4860::8888' }), ['vt', 'ipinfo', 'abuseipdb']);
+  assert.deepEqual(ids({ type: 'domain', value: 'example.com' }), ['vt', 'abuseipdb']);
+  for (const [type, value] of [['md5', MD5], ['sha1', SHA1], ['sha256', SHA256]]) assert.deepEqual(ids({ type, value }), ['vt']);
+  const ip = { type: 'ipv4', value: '8.8.8.8' };
+  assert.deepEqual([...L.all(ip)].map((l) => l.href), [L.vt(ip), L.ipinfo(ip), L.abuseipdb(ip)]);
+  assert.deepEqual([...L.all(ip)].map((l) => [l.label, l.long]), [['VT', 'VirusTotal'], ['IPinfo', 'IPinfo'], ['AbuseIPDB', 'AbuseIPDB']]);
+});
+
+test('all: CIDR lengths follow the verified range pages; reserved IOCs keep their links (R6)', () => {
+  assert.deepEqual(ids({ type: 'cidr', value: '198.51.100.0/24' }), ['ipinfo', 'abuseipdb']);
+  assert.deepEqual(ids({ type: 'cidr', value: '10.0.0.0/8' }), ['ipinfo']);
+  assert.deepEqual(ids({ type: 'cidr', value: '192.0.2.0/28' }), ['abuseipdb']);
+  assert.deepEqual(ids({ type: 'cidr', value: '10.0.0.0/12' }), []);
+  assert.deepEqual(ids({ type: 'cidr', value: '2001:db8::/64' }), ['abuseipdb']);
+  assert.deepEqual(ids({ type: 'cidr', value: '2001:db8::/32' }), []);
+  assert.deepEqual(ids({ type: 'ipv4', value: '10.0.0.1', reserved: 'private' }), ['vt', 'ipinfo', 'abuseipdb']);
+});
+
+test('all: unknown or malformed input gives an empty list, never throws', () => {
+  for (const bad of [null, undefined, {}, { type: 'url', value: 'x' }, { type: 'ipv4', value: '' }]) assert.deepEqual([...L.all(bad)], []);
+});

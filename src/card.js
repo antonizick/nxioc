@@ -23,7 +23,7 @@
   const CIRCL_URL = 'https://www.circl.lu/services/hashlookup/';
   // pointerdown here does not dismiss the card (ADR-0017; row checkboxes and the preamble pane added by ADR-0019;
   // the added rows' ✕ by ADR-0020)
-  const KEEP_OPEN = '.actions, .toggles, .ioc-select, .preamble-pane, .added-remove';
+  const KEEP_OPEN = '.actions, .toggles, .ioc-select, .preamble-pane, .added-remove, .row-launch'; // + row buttons (ADR-0026)
   // What a card's Add button may put in the list, per row field (ADR-0020; CIDR rows: ADR-0022 #4).
   const ADDABLE = { Hostnames: { ipv4: true, ipv6: true, domain: true }, 'A records': { ipv4: true, ipv6: true, domain: true }, CIDR: { cidr: true } };
   const NO_REPUTATION_TEXT = 'No reputation page for ranges; open an address from the range instead';
@@ -349,11 +349,10 @@
     const type = ioc && ioc.type;
     const value = ioc && typeof ioc.value === 'string' ? ioc.value : '';
     const defang = NXI.extract && NXI.extract.defang;
-    const links = {
-      vt: NXI.links ? NXI.links.vt(ioc) : null,
-      ipinfo: NXI.links ? NXI.links.ipinfo(ioc) : null,
-      abuseipdb: NXI.links ? NXI.links.abuseipdb(ioc) : null,
-    };
+    // One builder for the footer and the row buttons (ADR-0026): the ordered list, plus a by-site map for the text.
+    const launchList = NXI.links && typeof NXI.links.all === 'function' ? NXI.links.all(ioc) : [];
+    const links = { vt: null, ipinfo: null, abuseipdb: null };
+    launchList.forEach(function (l) { links[l.id] = l.href; });
     const model = {
       value: value,
       display: c.mode === 'defanged' && typeof defang === 'function' ? defang(ioc) : value,
@@ -365,6 +364,7 @@
       // VirusTotal has no page for a range (§4.12): the block names the reputation buttons that exist, or says so (never empty).
       reputation: reputationText(links, type),
       links: links,
+      launch: launchList,
     };
     if (e.skipped === 'reserved') {
       const what = type === 'cidr' ? 'range' : 'address';
@@ -623,11 +623,9 @@
     card.appendChild(rep);
 
     // No launch buttons (a CIDR without a verified page, §4.12): no footer at all, so the card does not end in a gap.
-    if (model.links.vt || model.links.ipinfo || model.links.abuseipdb) {
+    if (model.launch.length) {
       const foot = el('footer', 'card-launch');
-      if (model.links.vt) foot.appendChild(launch(model.links.vt, 'launch-vt', 'VirusTotal'));
-      if (model.links.ipinfo) foot.appendChild(launch(model.links.ipinfo, 'launch-ipinfo', 'IPinfo'));
-      if (model.links.abuseipdb) foot.appendChild(launch(model.links.abuseipdb, 'launch-abuseipdb', 'AbuseIPDB'));
+      model.launch.forEach(function (l) { foot.appendChild(launch(l.href, 'launch-' + l.id, l.long)); });
       card.appendChild(foot);
     }
 
@@ -840,5 +838,6 @@
     ITEMS_VISIBLE: ITEMS_VISIBLE,
     ITEMS_MAX: ITEMS_MAX,
     VISIBLE_CHARS: VISIBLE_CHARS,
+    KEEP_OPEN: KEEP_OPEN,
   };
 })(globalThis);

@@ -203,8 +203,10 @@ body {
 .ioc-group + .ioc-group { margin-top: 14px; }
 .ioc-group-title { font-size: 0.85rem; font-weight: 600; margin: 0 0 4px; color: var(--muted); }
 .ioc-list { list-style: none; margin: 0; padding: 0; }
+/* One line per row (Phase 08c): the value shrinks and wraps inside its own span, so the research buttons stay in one
+   right-hand column; markers and chips never shrink. Below 520 px the row may wrap, the buttons staying right. */
 .ioc {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+  display: flex; flex-wrap: nowrap; align-items: center; gap: 4px 8px;
   padding: 5px 8px; border-radius: 6px; cursor: pointer;
   transition: background-color 0.12s;
 }
@@ -213,6 +215,7 @@ body {
 .ioc.is-selected { background: var(--selected); box-shadow: inset 3px 0 0 var(--selected-border); }
 .ioc-select { margin: 0; width: 0.95rem; height: 0.95rem; accent-color: var(--selected-border); cursor: pointer; flex: none; }
 .ioc-value { min-width: 0; overflow-wrap: anywhere; }
+.ioc > .chip, .ioc > .marker, .ioc > .added-marker { flex: none; }
 .chip {
   display: inline-block; font-size: 0.72rem; padding: 1px 7px; border-radius: 999px;
   background: var(--accent-soft); color: var(--muted);
@@ -236,6 +239,30 @@ body {
   border-radius: 6px; padding: 0 6px; font: inherit; font-size: 0.8rem; line-height: 1.4; cursor: pointer;
 }
 .added-remove:hover { color: var(--text); border-color: var(--added); }
+.added-remove + .row-launch { margin-left: 0; } /* ✕ takes the free space; the gap separates it from the buttons */
+
+/* Research buttons on every row (spec §4.15, ADR-0026): compact labels in the text colour on a transparent fill, so
+   each label is AA on whatever row fill it sits on (panel, hover, selected, added). The 3:1 boundary is the neutral
+   --muted border; the brand colour is an identity stripe on the left, not the boundary, because #0b4dda (VT) is only
+   2.42:1 on the dark panel and #3091cf (IPinfo) 2.80-3.46:1 on the light fills (the label names the site, so colour is
+   never the only cue). Fixed slots per site: a domain's VT lines up with an IP's VT, a missing site leaves its slot empty. */
+.row-launch {
+  margin-left: auto; flex: none;
+  display: grid; grid-template-columns: 2.4rem 3.5rem 5.1rem; gap: 4px; align-items: center;
+}
+.row-launch-btn {
+  display: block; box-sizing: border-box; text-align: center; white-space: nowrap;
+  font-size: 0.75rem; font-weight: 600; line-height: 1.3; letter-spacing: 0.01em;
+  padding: 2px 6px 2px 8px; border-radius: 999px;
+  color: var(--text); background: transparent; text-decoration: none;
+  border: 1px solid var(--muted); border-left: 4px solid var(--brand, var(--muted));
+  transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
+}
+.row-launch-btn:hover { transform: translateY(-1px); box-shadow: 0 2px 8px var(--shadow); border-color: var(--text); border-left-color: var(--brand); }
+.row-launch-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.row-launch-vt { --brand: var(--vt-bg); grid-column: 1; }
+.row-launch-ipinfo { --brand: var(--ipinfo-bg); grid-column: 2; }
+.row-launch-abuseipdb { --brand: var(--abuseipdb-bg); grid-column: 3; }
 .show-more { margin-top: 6px; font-size: 0.8rem; }
 .offscreen { position: fixed; top: 0; left: -10000px; width: 1px; height: 1px; opacity: 0; }
 
@@ -344,6 +371,10 @@ body {
   .pane { min-height: 40vh; }
   .ioc-pane { max-height: 75vh; }
   .actions { flex-direction: row; flex-wrap: wrap; padding-top: 0; }
+}
+@media (max-width: 520px) {
+  .ioc { flex-wrap: wrap; }
+  .ioc-value { flex: 1 1 60%; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -257,3 +257,78 @@ test('added store is in memory only: nothing touches a stubbed localStorage', ()
   store.remove('dns.google');
   assert.deepEqual(calls, []);
 });
+
+// ---------------------------------------------------------------- Phase 08c: research buttons on every row (ADR-0026)
+// A minimal DOM: enough for makeRow (createElement, appendChild, attributes, closest).
+function miniDom() {
+  function Node(tag) {
+    this.tagName = tag.toUpperCase(); this.children = []; this.parentNode = null; this.attrs = {};
+    this.className = ''; this.textContent = ''; this.classList = { toggle() {} };
+  }
+  Node.prototype.appendChild = function (c) { c.parentNode = this; this.children.push(c); return c; };
+  Node.prototype.setAttribute = function (k, v) { this.attrs[k] = String(v); };
+  Node.prototype.getAttribute = function (k) { return k in this.attrs ? this.attrs[k] : null; };
+  Node.prototype.closest = function (sel) {
+    const cls = sel.replace(/^\./, '');
+    for (let n = this; n; n = n.parentNode) if ((' ' + n.className + ' ').includes(' ' + cls + ' ')) return n;
+    return null;
+  };
+  return { createElement: (tag) => new Node(tag) };
+}
+const loadDom = () => loadNXI(['tlds.js', 'extract.js', 'links.js', 'app.js'], { document: miniDom() });
+const last = (li) => li.children[li.children.length - 1];
+
+test('makeRow: the launch group is the last item, in footer order, with raw hrefs in both modes', () => {
+  const NXI = loadDom();
+  const ip = NXI.extract.extract('8.8.8.8').ips[0];
+  for (const mode of ['raw', 'defanged']) {
+    const li = NXI.app.makeRow(ip, mode, false);
+    assert.equal(li.nxiValue.textContent, mode === 'raw' ? '8.8.8.8' : '8.8.8[.]8');
+    const group = last(li);
+    assert.equal(group.className, 'row-launch');
+    assert.deepEqual(group.children.map((a) => a.textContent), ['VT', 'IPinfo', 'AbuseIPDB']);
+    assert.deepEqual(group.children.map((a) => a.href), [...NXI.links.all(ip)].map((l) => l.href));
+    assert.equal(group.children[0].href, 'https://www.virustotal.com/gui/ip-address/8.8.8.8');
+    for (const a of group.children) {
+      assert.equal(a.tagName, 'A');
+      assert.equal(a.target, '_blank');
+      assert.equal(a.rel, 'noopener noreferrer');
+      assert.equal(a.tabIndex, -1);
+      assert.match(a.getAttribute('aria-label'), /^Open 8\.8\.8\.8 on (VirusTotal|IPinfo|AbuseIPDB) \(new tab\)$/);
+      assert.equal(a.title, a.getAttribute('aria-label'));
+    }
+    assert.equal(group.children[0].className, 'row-launch-btn row-launch-vt');
+  }
+});
+
+test('makeRow: domain, hash and CIDR rows carry their type\'s set; an unverified CIDR has no group', () => {
+  const NXI = loadDom();
+  const r = NXI.extract.extract(`evil.example.net ${H} 198.51.100.0/24 192.0.2.0/28`);
+  const labels = (ioc) => { const g = last(NXI.app.makeRow(ioc, 'raw', false)); return g.className === 'row-launch' ? g.children.map((a) => a.textContent) : null; };
+  assert.deepEqual(labels(r.domains[0]), ['VT', 'AbuseIPDB']);
+  assert.deepEqual(labels(r.hashes[0]), ['VT']);
+  assert.deepEqual(labels(r.cidrs.find((c) => c.value.endsWith('/24'))), ['IPinfo', 'AbuseIPDB']);
+  assert.deepEqual(labels(r.cidrs.find((c) => c.value.endsWith('/28'))), ['AbuseIPDB']);
+  assert.equal(labels({ type: 'cidr', value: '10.0.0.0/12' }), null);
+});
+
+test('makeRow: on an added row the ✕ comes just before the launch group', () => {
+  const NXI = loadDom();
+  const ioc = { type: 'domain', value: 'dns.google', added: { from: '8.8.8.8', field: 'Hostnames', source: 'Shodan InternetDB' } };
+  const li = NXI.app.makeRow(ioc, 'raw', true);
+  const n = li.children.length;
+  assert.equal(li.children[n - 2].className, 'added-remove');
+  assert.equal(li.children[n - 1].className, 'row-launch');
+});
+
+test('isLaunchClick: true inside the group (button or its text), false elsewhere in the row', () => {
+  const NXI = loadDom();
+  const li = NXI.app.makeRow(NXI.extract.extract('8.8.8.8').ips[0], 'raw', false);
+  const group = last(li);
+  assert.equal(NXI.app.isLaunchClick(group.children[1]), true);
+  assert.equal(NXI.app.isLaunchClick(group), true);
+  assert.equal(NXI.app.isLaunchClick(li.nxiValue), false);
+  assert.equal(NXI.app.isLaunchClick(li.nxiBox), false);
+  assert.equal(NXI.app.isLaunchClick(li), false);
+  assert.equal(NXI.app.isLaunchClick(null), false);
+});

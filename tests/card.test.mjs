@@ -425,3 +425,13 @@ test('Add: a single (reserved) A record is addable; only-invalid or hostile host
   assert.equal(host.add, undefined);
   assert.equal(host.items[0], '<img src=x onerror=alert(1)>.example.com');
 });
+
+test('Phase 08c: the footer list comes from NXI.links.all and KEEP_OPEN keeps the card open for row buttons', () => {
+  const NXI = loadNXI(FILES);
+  for (const ioc of [{ type: 'ipv4', value: '8.8.8.8' }, { type: 'domain', value: 'example.com' }, { type: 'sha256', value: SHA256 }, { type: 'cidr', value: '198.51.100.0/24' }]) {
+    const m = NXI.card.buildModel(ioc, { status: 'done', sections: {}, sources: {} }, { mode: 'defanged' });
+    assert.deepEqual(m.launch.map((l) => [l.id, l.href]), NXI.links.all(ioc).map((l) => [l.id, l.href]));
+    for (const id of ['vt', 'ipinfo', 'abuseipdb']) assert.equal(m.links[id], NXI.links[id](ioc));
+  }
+  assert.ok(NXI.card.KEEP_OPEN.split(',').map((s) => s.trim()).includes('.row-launch'));
+});

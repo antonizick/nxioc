@@ -331,8 +331,37 @@ const VERSION = '1.0.0';
       rm.title = 'Remove (Delete)';
       li.appendChild(rm);
     }
+    const launch = launchGroup(ioc);
+    if (launch) li.appendChild(launch); // always last: the right-hand column (after ✕ on added rows)
     li.nxiIoc = ioc;
     return li;
+  }
+
+  // Research buttons at the far right of a row (§4.15, ADR-0026): the same list and order as the card footer
+  // (NXI.links.all), each a real link to a fixed template with the raw validated value, never the defanged text (R2, S5).
+  // Not tab stops (like the checkbox and ✕): keyboard users reach the same buttons through the card (Enter); screen
+  // readers list them as links with full names. A click only navigates: bindRows returns before copy/open/select.
+  function launchGroup(ioc) {
+    const list = NXI.links && typeof NXI.links.all === 'function' ? NXI.links.all(ioc) : [];
+    if (!list.length) return null;
+    const group = el('span', 'row-launch');
+    list.forEach(function (l) {
+      const a = el('a', 'row-launch-btn row-launch-' + l.id, l.label);
+      a.href = l.href;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.tabIndex = -1;
+      const name = 'Open ' + ioc.value + ' on ' + l.long + ' (new tab)';
+      a.setAttribute('aria-label', name);
+      a.title = name;
+      group.appendChild(a);
+    });
+    return group;
+  }
+
+  // A click inside a row's research buttons: the browser navigates, the row does nothing else (§4.15).
+  function isLaunchClick(target) {
+    return !!(target && typeof target.closest === 'function' && target.closest('.row-launch'));
   }
 
   function IocList(container, emptyEl, status, display, selection, added) {
@@ -683,6 +712,7 @@ const VERSION = '1.0.0';
       const row = rowOf(e.target);
       if (!row || !row.nxiIoc || !container.contains(row)) return;
       if (e.target === row.nxiBox) return; // the checkbox selects only (its change event above)
+      if (isLaunchClick(e.target)) return; // research button: a plain link, no copy, card or selection (§4.15)
       if (e.target.closest && e.target.closest('.added-remove')) { removeRow(row, false); return; } // never copies or opens
       copyRow(row); // first and synchronously, while the click still counts as a user gesture for the Clipboard API
       if (NXI.card.consumeToggle(row)) return; // this click's pointerdown just closed the same row's card
@@ -833,6 +863,7 @@ const VERSION = '1.0.0';
     createAdded: createAdded, AUTO_RESEARCH_DEFAULT: AUTO_RESEARCH_DEFAULT, AUTO_RESEARCH_DELAY_MS: AUTO_RESEARCH_DELAY_MS,
     autoDelay: autoDelay, noticeText: noticeText, autoTargets: autoTargets, progressText: progressText,
     bindBooleanPref: bindBooleanPref, bindAutoResearch: bindAutoResearch, KEYS: KEYS, memoWrap: memoWrap, NOWRAP_CHARS: NOWRAP_CHARS, cidrSize: cidrSize, BROAD: BROAD,
+    makeRow: makeRow, launchGroup: launchGroup, isLaunchClick: isLaunchClick,
   };
   if (root.document && typeof root.document.getElementById === 'function' && root.document.getElementById('memo')) init();
 })(globalThis);

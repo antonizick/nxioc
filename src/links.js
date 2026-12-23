@@ -1,4 +1,4 @@
-// NXI links.js: pure VirusTotal, IPinfo and AbuseIPDB launch-URL builders (spec §2.2, R13, S5).
+// NXI links.js: pure VirusTotal, IPinfo and AbuseIPDB launch-URL builders, and their shared list (spec §2.2, R13, S5, §4.15).
 // No DOM access; the value comes only from the extractor's validated IOC and is URL-encoded per path segment.
 (function (root) {
   'use strict';
@@ -61,5 +61,22 @@
     return (v6 ? ABUSEIPDB_V6_LENGTHS : ABUSEIPDB_V4_LENGTHS)[m[2]] ? base + 'check-block/' + encodeSegment(m[1]) + '/' + m[2] : null;
   }
 
-  NXI.links = { vt: vt, ipinfo: ipinfo, abuseipdb: abuseipdb, encodeSegment: encodeSegment };
+  // Every launch link an IOC has, in the card footer's order (VirusTotal, IPinfo, AbuseIPDB). The card footer and the
+  // row buttons (Phase 08c, ADR-0026) are both built from this one list, so they can never disagree. label is the
+  // compact row text, long the site's name (card footer text and accessible names). Empty when no site has a page.
+  const SITES = [
+    { id: 'vt', label: 'VT', long: 'VirusTotal', build: vt },
+    { id: 'ipinfo', label: 'IPinfo', long: 'IPinfo', build: ipinfo },
+    { id: 'abuseipdb', label: 'AbuseIPDB', long: 'AbuseIPDB', build: abuseipdb },
+  ];
+  function all(ioc) {
+    const out = [];
+    for (const s of SITES) {
+      const href = s.build(ioc);
+      if (href) out.push({ id: s.id, label: s.label, long: s.long, href: href });
+    }
+    return out;
+  }
+
+  NXI.links = { vt: vt, ipinfo: ipinfo, abuseipdb: abuseipdb, all: all, encodeSegment: encodeSegment };
 })(globalThis);

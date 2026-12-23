@@ -1,4 +1,4 @@
-// NXI contrast.mjs: numeric WCAG contrast check for the theme colour pairs in src/styles.css (Nx theme ADR-0013; card ADR-0016; selection ADR-0019; added rows ADR-0020).
+// NXI contrast.mjs: numeric WCAG contrast check for the theme colour pairs in src/styles.css (Nx theme ADR-0013; card ADR-0016; selection ADR-0019; added rows ADR-0020; row buttons ADR-0026).
 // Reads the [data-theme] custom properties and prints ratio per pair; exit 1 if any is below AA.
 import { readFileSync } from 'node:fs';
 
@@ -32,7 +32,14 @@ const pairs = [
   // fill and the card panel (Add button); the row's muted chip, marker and ✕ on the added fill.
   ['added', 'added-soft', 4.5], ['added', 'accent-soft', 4.5], ['added', 'selected', 4.5], ['added', 'panel', 4.5],
   ['added', 'bg', 4.5], ['muted', 'added-soft', 4.5], ['text', 'added-soft', 4.5],
+  // Phase 08c: row research buttons (ADR-0026): the label (--text, transparent fill) on every row fill, AA; the neutral
+  // --muted border is the button's boundary, 3:1 (WCAG 1.4.11) on the same fills. The hover border is --text.
+  ['text', 'panel', 4.5], ['text', 'accent-soft', 4.5], ['text', 'selected', 4.5], ['text', 'added-soft', 4.5],
+  ['muted', 'panel', 3], ['muted', 'accent-soft', 3], ['muted', 'selected', 3], ['muted', 'added-soft', 3],
 ];
+// Report only (never fails): the brand identity stripes on the row fills. They are decoration beside the labelled,
+// bordered button, not its boundary (ADR-0026 addendum), so the numbers are printed for the record.
+const info = ['vt-bg', 'ipinfo-bg', 'abuseipdb-bg'].flatMap((f) => ['panel', 'accent-soft', 'selected', 'added-soft'].map((b) => [f, b]));
 let bad = 0;
 for (const sel of [':root[data-theme="dark"]', ':root[data-theme="light"]']) {
   const v = block(sel);
@@ -42,5 +49,6 @@ for (const sel of [':root[data-theme="dark"]', ':root[data-theme="light"]']) {
     if (r < min) bad++;
     console.log(`${r < min ? 'FAIL' : 'ok  '} ${sel.match(/"(\w+)"/)[1]} ${f} ${v[f]} on ${b} ${v[b]} = ${r.toFixed(2)}:1 (min ${min})`);
   }
+  for (const [f, b] of info) console.log(`info ${sel.match(/"(\w+)"/)[1]} ${f} ${v[f]} on ${b} ${v[b]} = ${ratio(v[f], v[b]).toFixed(2)}:1 (row stripe, report only)`);
 }
 process.exit(bad ? 1 : 0);
