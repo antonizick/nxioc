@@ -43,7 +43,7 @@ Nick opens the 8.8.8.8 card. The footer reads **VirusTotal · IPinfo · AbuseIPD
 6. **Docs:** spec amendment §4.14 (extends §2.2 and H6: AbuseIPDB link-out per type and verified lengths; brand colour). README: the intro mentions AbuseIPDB; the live vs link-out table gets AbuseIPDB rows; Known limitations notes that AbuseIPDB shows a Cloudflare check on first visit, if seen, and lists the CIDR lengths without a page. THIRD_PARTY_NOTICES: a services row (link-out only) and AbuseIPDB in the trademark paragraph with the colour source. Also update the user guide, architecture, threat model T6 and SECURITY if it lists link-outs.
 
 ## Out of scope
-Any request to AbuseIPDB from the page (its API needs a key: never). Showing an abuse confidence score or any AbuseIPDB data on the card. AbuseIPDB "report this IP" links. Other new link-outs (urlscan, OTX, Talos…): raise `/phase-add`. Auto-research (Phase 08a).
+Any request to AbuseIPDB from the page (its API needs a key: never). Showing an abuse confidence score or any AbuseIPDB data on the card. AbuseIPDB "report this IP" links. Other new link-outs (urlscan, OTX, Talos…): raise `/phase-add`. Auto-research (Phase 08a). Row-level buttons: Phase 08c puts the launch buttons on every IOC row and reuses `NXI.links.abuseipdb`, so keep it pure, exported and `null` for anything without a verified page.
 
 ## Tests
 `node --test tests/` (report counts), `node scripts/check.mjs`, `node scripts/contrast.mjs`, `node scripts/update_tlds.mjs --check`. New or updated:

@@ -29,6 +29,7 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 | ADR-0023 | 2026-12-15 20:58 CST | Repository is public from the 1.0.0 release (supersedes the private half of ADR-0004) | Accepted | 08 |
 | ADR-0024 | 2026-12-23 08:13 CST | Auto-research: prefetch lookups for every listed IP, CIDR and domain on a cascading timer (default 5 s between IOCs), header control on by default from `AUTO_RESEARCH_DEFAULT`, last choice remembered (`nxi.auto`), Live lookups off wins; amends S2 | Accepted (intake; Phase 08a implements) | 08a |
 | ADR-0025 | 2026-12-23 08:13 CST | AbuseIPDB launch button for IPs, domains and CIDRs, link-out only, each URL form browser-verified | Accepted (intake; Phase 08b implements) | 08b |
+| ADR-0026 | 2026-12-23 08:28 CST | Research (launch) buttons on every IOC row: far right, always visible, compact labels with a brand-colour accent, same set as the card footer | Accepted (intake; Phase 08c implements) | 08c |
 
 ---
 
@@ -307,3 +308,17 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 **Options considered.** IPs, domains and CIDRs (chosen); IPs and domains only; IPs only.
 **Decision.** A launch button **AbuseIPDB** on IP, domain and CIDR cards, after VirusTotal and IPinfo, `target="_blank" rel="noopener noreferrer"`, URL from a fixed `https://www.abuseipdb.com/` template and the validated value (S5). Link-out only: the page never requests AbuseIPDB and never shows its score. Each URL form, and each CIDR prefix length, ships only after Chromium and Brave show that IOC's own report; anything unverified gets no button (the ADR-0022 IPinfo precedent). No button for hashes. Colour per ADR-0016 (from AbuseIPDB's own logo file, AA label), or a documented neutral style if none can be read.
 **Consequences.** Spec amendment §4.14, THIRD_PARTY_NOTICES (service row and trademark), README link-out table and tests change in Phase 08b.
+
+## ADR-0026: Research buttons on every IOC row
+**Recorded.** 2026-12-23 08:28 CST (`/phase-add` intake for Phase 08c; Nick's request and answers in session)
+**Context.** The VirusTotal, IPinfo and (Phase 08b) AbuseIPDB launch buttons exist only in the card footer, so opening an IOC's page takes a row click, the card and a second click. Nick asked for the research buttons "in line with the IOCs on the far right … without clicking into the popup window". A row click already copies the value and opens the card (ADR-0019), and the card's brand buttons meet contrast only as large text (IPinfo navy on blue, 4.28:1, ADR-0016).
+**Options considered.**
+| Option | Pros | Cons |
+|---|---|---|
+| Always visible (chosen) | One click from the list, as asked | Busier list |
+| On hover/focus only | Cleaner list | Hidden until pointed at; touch and scanning suffer |
+| Compact labels, brand accent (chosen) | AA-readable at small size in both themes; still recognisable | Less striking than the card buttons |
+| Solid brand fills | Most recognisable | IPinfo (and maybe AbuseIPDB) fail AA at row size unless the brand label colour changes |
+| Neutral, no brand colour | Simplest | Brands told apart by label only |
+**Decision.** Every row, extracted and added, ends at its far right with its type's launch links, the same set and order as its card footer (VirusTotal, IPinfo, AbuseIPDB), always visible and aligned in one column. Labels are **VT**, **IPinfo** and **AbuseIPDB** in the theme text colour, with a brand-colour border or stripe (AA 4.5:1 for labels, 3:1 for the accent). They are real links (`target="_blank" rel="noopener noreferrer"`, raw value, S5). A click on them never copies, opens a card or selects. The card keeps its buttons. Placed after 08b so rows include AbuseIPDB from the start.
+**Consequences.** Phase 08c writes spec amendment §4.15 and an addendum (shared link builder, alignment method, keyboard rule, contrast numbers). `KEEP_OPEN` gains `.row-launch`.
