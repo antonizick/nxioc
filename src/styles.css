@@ -104,6 +104,13 @@ body {
 .toggle:hover, .show-more:hover { border-color: var(--accent); }
 .toggle[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
 .toggle.icon { min-width: 2.2rem; text-align: center; }
+/* Auto-research (ADR-0024): a checkbox-style cue that reads as checked or unchecked without colour, a muted disabled
+   state while Live lookups is off, and a quiet progress count beside it (described by the button, not a live region). */
+.toggle.check::before { content: "\2610"; display: inline-block; width: 1.1em; margin-right: 0.35em; text-align: center; } /* ☐ */
+.toggle.check[aria-pressed="true"]::before { content: "\2611"; color: var(--accent); } /* ☑ */
+.toggle[aria-disabled="true"] { color: var(--muted); background: var(--bg); border-style: dashed; cursor: not-allowed; }
+.toggle[aria-disabled="true"]::before { color: var(--muted); }
+.auto-progress { align-self: center; font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .custom-link { display: inline-flex; align-items: center; text-decoration: none; } /* user-configured header link (app.js settings) */
 
 /* ===== Layout: three areas, left to right (sketch) ===== */
