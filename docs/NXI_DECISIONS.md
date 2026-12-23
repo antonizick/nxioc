@@ -27,6 +27,8 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 | ADR-0021 | 2026-12-15 18:54 CST | Hardening from Phase 07 QA: clip card values and lists, cap tag reasons and response size, stop soft-wrapping a memo over 256 KiB | Accepted | 07 |
 | ADR-0022 | 2026-12-15 19:15 CST | CIDR blocks as an IOC type: card Add on CIDR rows, a "Networks (CIDR)" list group, CIDRs extracted from pasted text, a network-only card (RDAP + RIPEstat), every CIDR shown is added | Accepted (intake; implemented 2026-12-15 19:43 CST, Phase 07a; addendum) | 07a |
 | ADR-0023 | 2026-12-15 20:58 CST | Repository is public from the 1.0.0 release (supersedes the private half of ADR-0004) | Accepted | 08 |
+| ADR-0024 | 2026-12-23 08:13 CST | Auto-research: prefetch lookups for every listed IP, CIDR and domain on a cascading timer (default 5 s between IOCs), header control on by default from `AUTO_RESEARCH_DEFAULT`, last choice remembered (`nxi.auto`), Live lookups off wins; amends S2 | Accepted (intake; Phase 08a implements) | 08a |
+| ADR-0025 | 2026-12-23 08:13 CST | AbuseIPDB launch button for IPs, domains and CIDRs, link-out only, each URL form browser-verified | Accepted (intake; Phase 08b implements) | 08b |
 
 ---
 
@@ -280,3 +282,28 @@ Lightweight ADRs. Append new decisions at the bottom, and never rewrite history:
 | Stay private | Nothing exposed | Contradicts Nick's decision; sharing needs invitations or the zip |
 **Decision.** The repository is public. No GitHub *release* was published (that needs its own yes); the tag `v1.0.0` marks 1.0.0.
 **Consequences.** `SECURITY.md` reporting via GitHub private vulnerability reporting still needs enabling in repository settings (Nick). The private half of ADR-0004 no longer holds; the MIT licence stands.
+
+## ADR-0024: Auto-research (prefetch lookups on a cascading timer)
+**Recorded.** 2026-12-23 08:13 CST (`/phase-add` intake for Phase 08a; Nick's request and answers in session)
+**Context.** Lookups start only on a click (S2, R8), so each first card waits while up to five sources answer in sequence. Nick wants cards to feel instant: research the listed IOCs in the background, controlled by a checked-by-default control whose default is a variable in the JavaScript. Constraints: Shodan InternetDB answers 429 for about an hour after roughly 40 quick lookups (spec §4.7 C4); keyless ipinfo is usually rate-limited (R9); resolving a domain can tip off an attacker watching its nameservers (ADR-0005, T10).
+**Options considered.**
+| Option | Pros | Cons |
+|---|---|---|
+| Cascading timer over every eligible IOC (chosen, Nick) | Every card eventually instant; one IOC at a time keeps the request rate low | A long list takes minutes; a limit can still be met on very long lists (mitigated by pausing on 429) |
+| Count cap (first N IOCs) | Bounded requests per paste | Cards past N stay slow; Nick preferred researching all |
+| Prefetch everything at once | Fastest | Trips InternetDB's limit on a typical report |
+**Decision.**
+1. With **Auto-research** on and Live lookups on, every listed IP, CIDR and domain (with the domain's resolved IP, R10) is researched in the background, **one IOC at a time**, the next starting `AUTO_RESEARCH_DELAY_MS` (default 5000) after the previous one finishes. A click always jumps the queue as today. Reserved, invalid and cached values are skipped.
+2. **Hashes are not auto-researched** (Nick: "IPs, CIDRs, and Domains"); they load on click.
+3. A header control **Auto-research**, on by default from `const AUTO_RESEARCH_DEFAULT = true` in the settings block of `src/app.js`; the user's last choice is remembered in `localStorage` as `nxi.auto` and overrides the constant (Nick: "Remember last choice"). S4's key list gains `nxi.auto`.
+4. **Live lookups off wins:** no request of any kind, as today (ADR-0005). Auto-research off restores 1.0.0 behaviour exactly.
+5. **S2 is amended**: with Auto-research on, listed IOCs leave the page without a click; the header notice must say so in each state. Pasted text still never leaves the page.
+6. Defaults left to Phase 08a, with reasons in its prompt: scheduler in `src/lookup.js`, a ~1 s settle time before the first IOC, delay clamped to ≥ 1000 ms, pause for the session on the first InternetDB 429 (ipinfo limits do not pause), a visible checked cue and a non-announcing progress count.
+**Consequences.** Spec amendment §4.13 and the threat model (T8, T10, T13) change in Phase 08a. README "Privacy and opsec" must tell analysts to untick Auto-research or turn Live lookups off for sensitive cases.
+
+## ADR-0025: AbuseIPDB launch button
+**Recorded.** 2026-12-23 08:13 CST (`/phase-add` intake for Phase 08b; Nick's request and answer in session)
+**Context.** Nick wants AbuseIPDB available "the same way we have VirusTotal": a button that opens the IOC's scoring page. AbuseIPDB's API needs a key, so only a link-out fits the keyless design. Its pages are `/check/<ip>`, `/check/<domain>` and `/check-block/<cidr>`; a curl probe (2026-12-23 08:12 CST) got a Cloudflare challenge (403) for all of them, so they can only be verified in a browser.
+**Options considered.** IPs, domains and CIDRs (chosen); IPs and domains only; IPs only.
+**Decision.** A launch button **AbuseIPDB** on IP, domain and CIDR cards, after VirusTotal and IPinfo, `target="_blank" rel="noopener noreferrer"`, URL from a fixed `https://www.abuseipdb.com/` template and the validated value (S5). Link-out only: the page never requests AbuseIPDB and never shows its score. Each URL form, and each CIDR prefix length, ships only after Chromium and Brave show that IOC's own report; anything unverified gets no button (the ADR-0022 IPinfo precedent). No button for hashes. Colour per ADR-0016 (from AbuseIPDB's own logo file, AA label), or a documented neutral style if none can be read.
+**Consequences.** Spec amendment §4.14, THIRD_PARTY_NOTICES (service row and trademark), README link-out table and tests change in Phase 08b.
