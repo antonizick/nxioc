@@ -1,163 +1,160 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="678" viewBox="0 0 1200 678" role="img" aria-labelledby="tl-title tl-desc" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, sans-serif" data-timeline-format="1">
 <title id="tl-title">NXI timeline</title>
-<desc id="tl-desc">Planning and build timeline of NXI, as of 2026-12-23 09:44 CST. 5 working session(s); 14 phase(s) complete, 1 in progress, 0 blocked. Phase 01 Repository foundation &amp; governance: started 2026-12-15 06:58 CST, active 1 m. Phase 02 App shell, themes &amp; quality gates: started 2026-12-15 07:20 CST, active 3 m. Phase 03 Extraction core &amp; IOC list: started 2026-12-15 12:22 CST, active 13 m. Phase 03a NXIOC branding &amp; Nx theme: started 2026-12-15 13:29 CST, active 8 m. Phase 04 Keyless lookup engine &amp; launch links: started 2026-12-15 13:51 CST, active 14 m. Phase 05 Popover card UI: started 2026-12-15 14:07 CST, active 16 m. Phase 06 README, usage &amp; limitations: started 2026-12-15 14:45 CST, active 4 m. Phase 06a IOC selection, block message &amp; click-to-copy: started 2026-12-15 16:54 CST, active 8 m. Phase 06b Add card IOCs to the list: started 2026-12-15 18:06 CST, active 9 m. Phase 07 Hardening, security review &amp; browser QA: started 2026-12-15 18:38 CST, active 20 m. Phase 07a CIDR blocks as IOCs: started 2026-12-15 19:28 CST, active 17 m. Phase 08 Release 1.0.0: started 2026-12-15 20:55 CST, active 3 m. Phase 08a Auto-research (prefetch lookups): started 2026-12-23 08:56 CST, active 20 m. Phase 08b AbuseIPDB launch button: started 2026-12-23 09:31 CST, active 5 m. Phase 08c Research buttons on every IOC row: started 2026-12-23 09:44 CST, active &lt; 1 m.</desc>
+<desc id="tl-desc">Planning and build timeline of NXI, as of 2026-12-23 10:05 CST. 5 working session(s); 15 phase(s) complete, 0 in progress, 0 blocked. Phase 01 Repository foundation &amp; governance: started 2026-12-15 06:58 CST, active 1 m. Phase 02 App shell, themes &amp; quality gates: started 2026-12-15 07:20 CST, active 3 m. Phase 03 Extraction core &amp; IOC list: started 2026-12-15 12:22 CST, active 13 m. Phase 03a NXIOC branding &amp; Nx theme: started 2026-12-15 13:29 CST, active 8 m. Phase 04 Keyless lookup engine &amp; launch links: started 2026-12-15 13:51 CST, active 14 m. Phase 05 Popover card UI: started 2026-12-15 14:07 CST, active 16 m. Phase 06 README, usage &amp; limitations: started 2026-12-15 14:45 CST, active 4 m. Phase 06a IOC selection, block message &amp; click-to-copy: started 2026-12-15 16:54 CST, active 8 m. Phase 06b Add card IOCs to the list: started 2026-12-15 18:06 CST, active 9 m. Phase 07 Hardening, security review &amp; browser QA: started 2026-12-15 18:38 CST, active 20 m. Phase 07a CIDR blocks as IOCs: started 2026-12-15 19:28 CST, active 17 m. Phase 08 Release 1.0.0: started 2026-12-15 20:55 CST, active 3 m. Phase 08a Auto-research (prefetch lookups): started 2026-12-23 08:56 CST, active 20 m. Phase 08b AbuseIPDB launch button: started 2026-12-23 09:31 CST, active 5 m. Phase 08c Research buttons on every IOC row: started 2026-12-23 09:44 CST, active 21 m.</desc>
 <style>.card{fill:#fcfcfb;stroke:#d9d8d2}.t1{fill:#0b0b0b}.t2{fill:#52514e}.t3{fill:#6f6d68}.grid{stroke:#e1e0d9}.axis{stroke:#c3c2b7}.brk{fill:#f1f0ec}.brke{stroke:#c3c2b7;fill:none}.ph{fill:#2a78d6}.pl{fill:#1baf7a}.tail{stroke:#2a78d6}.tailpl{stroke:#1baf7a}.hb{fill:#fbe1d6}.hl{stroke:#eb6834}.wo{stroke:#eb6834;fill:none}.ap{stroke:#0b0b0b;fill:none}.sep{stroke:#e1e0d9}text{font-variant-numeric:tabular-nums}@media (prefers-color-scheme: dark){.card{fill:#1a1a19;stroke:#3a3a37}.t1{fill:#f0efec}.t2{fill:#c3c2b7}.t3{fill:#a3a19a}.grid{stroke:#2c2c2a}.axis{stroke:#4a4a46}.brk{fill:#262624}.brke{stroke:#4a4a46;fill:none}.ph{fill:#3987e5}.pl{fill:#199e70}.tail{stroke:#3987e5}.tailpl{stroke:#199e70}.hb{fill:#4a2a1c}.hl{stroke:#d95926}.wo{stroke:#d95926;fill:none}.ap{stroke:#f0efec;fill:none}.sep{stroke:#2c2c2a}}</style>
 <defs><pattern id="tl-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><rect class="hb" width="6" height="6"/><line class="hl" x1="1.5" y1="0" x2="1.5" y2="6" stroke-width="2.4"/></pattern></defs>
 <rect class="card" x="0.5" y="0.5" width="1199" height="677" rx="10"/>
 <text class="t1" x="24" y="38" font-size="20" font-weight="600">NXI timeline</text>
-<text class="t2" x="24" y="60" font-size="13">Tue 15 Dec 2026 to Wed 23 Dec 2026 · times CST · as of 2026-12-23 09:44 CST</text>
+<text class="t2" x="24" y="60" font-size="13">Tue 15 Dec 2026 to Wed 23 Dec 2026 · times CST · as of 2026-12-23 10:05 CST</text>
 <rect class="ph" x="24.0" y="79" width="18" height="10" rx="3"/>
 <text class="t2" x="48" y="88" font-size="12">Phase (active)</text>
 <rect class="pl" x="149.4624" y="79" width="18" height="10" rx="3"/>
 <text class="t2" x="173.5" y="88" font-size="12">Planning session</text>
-<rect class="ph" x="286.848" y="79" width="12" height="10" rx="3"/>
-<path class="ph" d="M299.8 79l6 5l-6 5z"/>
-<text class="t2" x="310.8" y="88" font-size="12">In progress (to the as-of time)</text>
 <text class="t1" x="300" y="116" font-size="11" font-weight="600">Tue 15 Dec</text>
-<line class="grid" x1="362.6" x2="362.6" y1="142" y2="620" stroke-width="1"/>
-<text class="t3" x="362.6" y="134" font-size="11" text-anchor="middle">07:00</text>
-<rect class="brk" x="408.4" y="120" width="57.4" height="500"/>
-<path class="brke" stroke-width="1" d="M408.4 120L410.4 126L406.4 132L410.4 138L406.4 144L410.4 150L406.4 156L410.4 162L406.4 168L410.4 174L406.4 180L410.4 186L406.4 192L410.4 198L406.4 204L410.4 210L406.4 216L410.4 222L406.4 228L410.4 234L406.4 240L410.4 246L406.4 252L410.4 258L406.4 264L410.4 270L406.4 276L410.4 282L406.4 288L410.4 294L406.4 300L410.4 306L406.4 312L410.4 318L406.4 324L410.4 330L406.4 336L410.4 342L406.4 348L410.4 354L406.4 360L410.4 366L406.4 372L410.4 378L406.4 384L410.4 390L406.4 396L410.4 402L406.4 408L410.4 414L406.4 420L410.4 426L406.4 432L410.4 438L406.4 444L410.4 450L406.4 456L410.4 462L406.4 468L410.4 474L406.4 480L410.4 486L406.4 492L410.4 498L406.4 504L410.4 510L406.4 516L410.4 522L406.4 528L410.4 534L406.4 540L410.4 546L406.4 552L410.4 558L406.4 564L410.4 570L406.4 576L410.4 582L406.4 588L410.4 594L406.4 600L410.4 606L406.4 612L410.4 618L406.4 620"/>
-<path class="brke" stroke-width="1" d="M465.8 120L467.8 126L463.8 132L467.8 138L463.8 144L467.8 150L463.8 156L467.8 162L463.8 168L467.8 174L463.8 180L467.8 186L463.8 192L467.8 198L463.8 204L467.8 210L463.8 216L467.8 222L463.8 228L467.8 234L463.8 240L467.8 246L463.8 252L467.8 258L463.8 264L467.8 270L463.8 276L467.8 282L463.8 288L467.8 294L463.8 300L467.8 306L463.8 312L467.8 318L463.8 324L467.8 330L463.8 336L467.8 342L463.8 348L467.8 354L463.8 360L467.8 366L463.8 372L467.8 378L463.8 384L467.8 390L463.8 396L467.8 402L463.8 408L467.8 414L463.8 420L467.8 426L463.8 432L467.8 438L463.8 444L467.8 450L463.8 456L467.8 462L463.8 468L467.8 474L463.8 480L467.8 486L463.8 492L467.8 498L463.8 504L467.8 510L463.8 516L467.8 522L463.8 528L467.8 534L463.8 540L467.8 546L463.8 552L467.8 558L463.8 564L467.8 570L463.8 576L467.8 582L463.8 588L467.8 594L463.8 600L467.8 606L463.8 612L467.8 618L463.8 620"/>
-<text class="t2" x="437.1" y="134" font-size="10" text-anchor="middle">4 h 59 m</text>
-<line class="grid" x1="512.7" x2="512.7" y1="142" y2="620" stroke-width="1"/>
-<text class="t3" x="512.7" y="134" font-size="11" text-anchor="middle">13:00</text>
-<line class="grid" x1="575.5" x2="575.5" y1="142" y2="620" stroke-width="1"/>
-<text class="t3" x="575.5" y="134" font-size="11" text-anchor="middle">14:00</text>
-<rect class="brk" x="633.9" y="120" width="57.4" height="500"/>
-<path class="brke" stroke-width="1" d="M633.9 120L635.9 126L631.9 132L635.9 138L631.9 144L635.9 150L631.9 156L635.9 162L631.9 168L635.9 174L631.9 180L635.9 186L631.9 192L635.9 198L631.9 204L635.9 210L631.9 216L635.9 222L631.9 228L635.9 234L631.9 240L635.9 246L631.9 252L635.9 258L631.9 264L635.9 270L631.9 276L635.9 282L631.9 288L635.9 294L631.9 300L635.9 306L631.9 312L635.9 318L631.9 324L635.9 330L631.9 336L635.9 342L631.9 348L635.9 354L631.9 360L635.9 366L631.9 372L635.9 378L631.9 384L635.9 390L631.9 396L635.9 402L631.9 408L635.9 414L631.9 420L635.9 426L631.9 432L635.9 438L631.9 444L635.9 450L631.9 456L635.9 462L631.9 468L635.9 474L631.9 480L635.9 486L631.9 492L635.9 498L631.9 504L635.9 510L631.9 516L635.9 522L631.9 528L635.9 534L631.9 540L635.9 546L631.9 552L635.9 558L631.9 564L635.9 570L631.9 576L635.9 582L631.9 588L635.9 594L631.9 600L635.9 606L631.9 612L635.9 618L631.9 620"/>
-<path class="brke" stroke-width="1" d="M691.3 120L693.3 126L689.3 132L693.3 138L689.3 144L693.3 150L689.3 156L693.3 162L689.3 168L693.3 174L689.3 180L693.3 186L689.3 192L693.3 198L689.3 204L693.3 210L689.3 216L693.3 222L689.3 228L693.3 234L689.3 240L693.3 246L689.3 252L693.3 258L689.3 264L693.3 270L689.3 276L693.3 282L689.3 288L693.3 294L689.3 300L693.3 306L689.3 312L693.3 318L689.3 324L693.3 330L689.3 336L693.3 342L689.3 348L693.3 354L689.3 360L693.3 366L689.3 372L693.3 378L689.3 384L693.3 390L689.3 396L693.3 402L689.3 408L693.3 414L689.3 420L693.3 426L689.3 432L693.3 438L689.3 444L693.3 450L689.3 456L693.3 462L689.3 468L693.3 474L689.3 480L693.3 486L689.3 492L693.3 498L689.3 504L693.3 510L689.3 516L693.3 522L689.3 528L693.3 534L689.3 540L693.3 546L689.3 552L693.3 558L689.3 564L693.3 570L689.3 576L693.3 582L689.3 588L693.3 594L689.3 600L693.3 606L689.3 612L693.3 618L689.3 620"/>
-<text class="t2" x="662.6" y="134" font-size="10" text-anchor="middle">1 h 58 m</text>
-<line class="grid" x1="767.9" x2="767.9" y1="142" y2="620" stroke-width="1"/>
-<text class="t3" x="767.9" y="134" font-size="11" text-anchor="middle">18:00</text>
-<rect class="brk" x="875" y="120" width="57.4" height="500"/>
-<path class="brke" stroke-width="1" d="M875 120L877 126L873 132L877 138L873 144L877 150L873 156L877 162L873 168L877 174L873 180L877 186L873 192L877 198L873 204L877 210L873 216L877 222L873 228L877 234L873 240L877 246L873 252L877 258L873 264L877 270L873 276L877 282L873 288L877 294L873 300L877 306L873 312L877 318L873 324L877 330L873 336L877 342L873 348L877 354L873 360L877 366L873 372L877 378L873 384L877 390L873 396L877 402L873 408L877 414L873 420L877 426L873 432L877 438L873 444L877 450L873 456L877 462L873 468L877 474L873 480L877 486L873 492L877 498L873 504L877 510L873 516L877 522L873 528L877 534L873 540L877 546L873 552L877 558L873 564L877 570L873 576L877 582L873 588L877 594L873 600L877 606L873 612L877 618L873 620"/>
-<path class="brke" stroke-width="1" d="M932.4 120L934.4 126L930.4 132L934.4 138L930.4 144L934.4 150L930.4 156L934.4 162L930.4 168L934.4 174L930.4 180L934.4 186L930.4 192L934.4 198L930.4 204L934.4 210L930.4 216L934.4 222L930.4 228L934.4 234L930.4 240L934.4 246L930.4 252L934.4 258L930.4 264L934.4 270L930.4 276L934.4 282L930.4 288L934.4 294L930.4 300L934.4 306L930.4 312L934.4 318L930.4 324L934.4 330L930.4 336L934.4 342L930.4 348L934.4 354L930.4 360L934.4 366L930.4 372L934.4 378L930.4 384L934.4 390L930.4 396L934.4 402L930.4 408L934.4 414L930.4 420L934.4 426L930.4 432L934.4 438L930.4 444L934.4 450L930.4 456L934.4 462L930.4 468L934.4 474L930.4 480L934.4 486L930.4 492L934.4 498L930.4 504L934.4 510L930.4 516L934.4 522L930.4 528L934.4 534L930.4 540L934.4 546L930.4 552L934.4 558L930.4 564L934.4 570L930.4 576L934.4 582L930.4 588L934.4 594L930.4 600L934.4 606L930.4 612L934.4 618L930.4 620"/>
-<text class="t2" x="903.7" y="134" font-size="10" text-anchor="middle">1 h 10 m</text>
-<line class="grid" x1="970.9" x2="970.9" y1="142" y2="620" stroke-width="1"/>
-<rect class="brk" x="979.2" y="120" width="57.4" height="500"/>
-<path class="brke" stroke-width="1" d="M979.2 120L981.2 126L977.2 132L981.2 138L977.2 144L981.2 150L977.2 156L981.2 162L977.2 168L981.2 174L977.2 180L981.2 186L977.2 192L981.2 198L977.2 204L981.2 210L977.2 216L981.2 222L977.2 228L981.2 234L977.2 240L981.2 246L977.2 252L981.2 258L977.2 264L981.2 270L977.2 276L981.2 282L977.2 288L981.2 294L977.2 300L981.2 306L977.2 312L981.2 318L977.2 324L981.2 330L977.2 336L981.2 342L977.2 348L981.2 354L977.2 360L981.2 366L977.2 372L981.2 378L977.2 384L981.2 390L977.2 396L981.2 402L977.2 408L981.2 414L977.2 420L981.2 426L977.2 432L981.2 438L977.2 444L981.2 450L977.2 456L981.2 462L977.2 468L981.2 474L977.2 480L981.2 486L977.2 492L981.2 498L977.2 504L981.2 510L977.2 516L981.2 522L977.2 528L981.2 534L977.2 540L981.2 546L977.2 552L981.2 558L977.2 564L981.2 570L977.2 576L981.2 582L977.2 588L981.2 594L977.2 600L981.2 606L977.2 612L981.2 618L977.2 620"/>
-<path class="brke" stroke-width="1" d="M1036.6 120L1038.6 126L1034.6 132L1038.6 138L1034.6 144L1038.6 150L1034.6 156L1038.6 162L1034.6 168L1038.6 174L1034.6 180L1038.6 186L1034.6 192L1038.6 198L1034.6 204L1038.6 210L1034.6 216L1038.6 222L1034.6 228L1038.6 234L1034.6 240L1038.6 246L1034.6 252L1038.6 258L1034.6 264L1038.6 270L1034.6 276L1038.6 282L1034.6 288L1038.6 294L1034.6 300L1038.6 306L1034.6 312L1038.6 318L1034.6 324L1038.6 330L1034.6 336L1038.6 342L1034.6 348L1038.6 354L1034.6 360L1038.6 366L1034.6 372L1038.6 378L1034.6 384L1038.6 390L1034.6 396L1038.6 402L1034.6 408L1038.6 414L1034.6 420L1038.6 426L1034.6 432L1038.6 438L1034.6 444L1038.6 450L1034.6 456L1038.6 462L1034.6 468L1038.6 474L1034.6 480L1038.6 486L1034.6 492L1038.6 498L1034.6 504L1038.6 510L1034.6 516L1038.6 522L1034.6 528L1038.6 534L1034.6 540L1038.6 546L1034.6 552L1038.6 558L1034.6 564L1038.6 570L1034.6 576L1038.6 582L1034.6 588L1038.6 594L1034.6 600L1038.6 606L1034.6 612L1038.6 618L1034.6 620"/>
-<text class="t2" x="1007.9" y="134" font-size="10" text-anchor="middle">7 d 11 h</text>
-<text class="t1" x="1040.6" y="116" font-size="11" font-weight="600">Wed 23 Dec</text>
-<line class="grid" x1="1112" x2="1112" y1="142" y2="620" stroke-width="1"/>
-<text class="t3" x="1112" y="134" font-size="11" text-anchor="middle">09:00</text>
+<line class="grid" x1="361.3" x2="361.3" y1="142" y2="620" stroke-width="1"/>
+<text class="t3" x="361.3" y="134" font-size="11" text-anchor="middle">07:00</text>
+<rect class="brk" x="406.2" y="120" width="57.4" height="500"/>
+<path class="brke" stroke-width="1" d="M406.2 120L408.2 126L404.2 132L408.2 138L404.2 144L408.2 150L404.2 156L408.2 162L404.2 168L408.2 174L404.2 180L408.2 186L404.2 192L408.2 198L404.2 204L408.2 210L404.2 216L408.2 222L404.2 228L408.2 234L404.2 240L408.2 246L404.2 252L408.2 258L404.2 264L408.2 270L404.2 276L408.2 282L404.2 288L408.2 294L404.2 300L408.2 306L404.2 312L408.2 318L404.2 324L408.2 330L404.2 336L408.2 342L404.2 348L408.2 354L404.2 360L408.2 366L404.2 372L408.2 378L404.2 384L408.2 390L404.2 396L408.2 402L404.2 408L408.2 414L404.2 420L408.2 426L404.2 432L408.2 438L404.2 444L408.2 450L404.2 456L408.2 462L404.2 468L408.2 474L404.2 480L408.2 486L404.2 492L408.2 498L404.2 504L408.2 510L404.2 516L408.2 522L404.2 528L408.2 534L404.2 540L408.2 546L404.2 552L408.2 558L404.2 564L408.2 570L404.2 576L408.2 582L404.2 588L408.2 594L404.2 600L408.2 606L404.2 612L408.2 618L404.2 620"/>
+<path class="brke" stroke-width="1" d="M463.6 120L465.6 126L461.6 132L465.6 138L461.6 144L465.6 150L461.6 156L465.6 162L461.6 168L465.6 174L461.6 180L465.6 186L461.6 192L465.6 198L461.6 204L465.6 210L461.6 216L465.6 222L461.6 228L465.6 234L461.6 240L465.6 246L461.6 252L465.6 258L461.6 264L465.6 270L461.6 276L465.6 282L461.6 288L465.6 294L461.6 300L465.6 306L461.6 312L465.6 318L461.6 324L465.6 330L461.6 336L465.6 342L461.6 348L465.6 354L461.6 360L465.6 366L461.6 372L465.6 378L461.6 384L465.6 390L461.6 396L465.6 402L461.6 408L465.6 414L461.6 420L465.6 426L461.6 432L465.6 438L461.6 444L465.6 450L461.6 456L465.6 462L461.6 468L465.6 474L461.6 480L465.6 486L461.6 492L465.6 498L461.6 504L465.6 510L461.6 516L465.6 522L461.6 528L465.6 534L461.6 540L465.6 546L461.6 552L465.6 558L461.6 564L465.6 570L461.6 576L465.6 582L461.6 588L465.6 594L461.6 600L465.6 606L461.6 612L465.6 618L461.6 620"/>
+<text class="t2" x="434.9" y="134" font-size="10" text-anchor="middle">4 h 59 m</text>
+<line class="grid" x1="509.7" x2="509.7" y1="142" y2="620" stroke-width="1"/>
+<text class="t3" x="509.7" y="134" font-size="11" text-anchor="middle">13:00</text>
+<line class="grid" x1="571.2" x2="571.2" y1="142" y2="620" stroke-width="1"/>
+<text class="t3" x="571.2" y="134" font-size="11" text-anchor="middle">14:00</text>
+<rect class="brk" x="628.5" y="120" width="57.4" height="500"/>
+<path class="brke" stroke-width="1" d="M628.5 120L630.5 126L626.5 132L630.5 138L626.5 144L630.5 150L626.5 156L630.5 162L626.5 168L630.5 174L626.5 180L630.5 186L626.5 192L630.5 198L626.5 204L630.5 210L626.5 216L630.5 222L626.5 228L630.5 234L626.5 240L630.5 246L626.5 252L630.5 258L626.5 264L630.5 270L626.5 276L630.5 282L626.5 288L630.5 294L626.5 300L630.5 306L626.5 312L630.5 318L626.5 324L630.5 330L626.5 336L630.5 342L626.5 348L630.5 354L626.5 360L630.5 366L626.5 372L630.5 378L626.5 384L630.5 390L626.5 396L630.5 402L626.5 408L630.5 414L626.5 420L630.5 426L626.5 432L630.5 438L626.5 444L630.5 450L626.5 456L630.5 462L626.5 468L630.5 474L626.5 480L630.5 486L626.5 492L630.5 498L626.5 504L630.5 510L626.5 516L630.5 522L626.5 528L630.5 534L626.5 540L630.5 546L626.5 552L630.5 558L626.5 564L630.5 570L626.5 576L630.5 582L626.5 588L630.5 594L626.5 600L630.5 606L626.5 612L630.5 618L626.5 620"/>
+<path class="brke" stroke-width="1" d="M685.9 120L687.9 126L683.9 132L687.9 138L683.9 144L687.9 150L683.9 156L687.9 162L683.9 168L687.9 174L683.9 180L687.9 186L683.9 192L687.9 198L683.9 204L687.9 210L683.9 216L687.9 222L683.9 228L687.9 234L683.9 240L687.9 246L683.9 252L687.9 258L683.9 264L687.9 270L683.9 276L687.9 282L683.9 288L687.9 294L683.9 300L687.9 306L683.9 312L687.9 318L683.9 324L687.9 330L683.9 336L687.9 342L683.9 348L687.9 354L683.9 360L687.9 366L683.9 372L687.9 378L683.9 384L687.9 390L683.9 396L687.9 402L683.9 408L687.9 414L683.9 420L687.9 426L683.9 432L687.9 438L683.9 444L687.9 450L683.9 456L687.9 462L683.9 468L687.9 474L683.9 480L687.9 486L683.9 492L687.9 498L683.9 504L687.9 510L683.9 516L687.9 522L683.9 528L687.9 534L683.9 540L687.9 546L683.9 552L687.9 558L683.9 564L687.9 570L683.9 576L687.9 582L683.9 588L687.9 594L683.9 600L687.9 606L683.9 612L687.9 618L683.9 620"/>
+<text class="t2" x="657.2" y="134" font-size="10" text-anchor="middle">1 h 58 m</text>
+<line class="grid" x1="761" x2="761" y1="142" y2="620" stroke-width="1"/>
+<text class="t3" x="761" y="134" font-size="11" text-anchor="middle">18:00</text>
+<rect class="brk" x="865.9" y="120" width="57.4" height="500"/>
+<path class="brke" stroke-width="1" d="M865.9 120L867.9 126L863.9 132L867.9 138L863.9 144L867.9 150L863.9 156L867.9 162L863.9 168L867.9 174L863.9 180L867.9 186L863.9 192L867.9 198L863.9 204L867.9 210L863.9 216L867.9 222L863.9 228L867.9 234L863.9 240L867.9 246L863.9 252L867.9 258L863.9 264L867.9 270L863.9 276L867.9 282L863.9 288L867.9 294L863.9 300L867.9 306L863.9 312L867.9 318L863.9 324L867.9 330L863.9 336L867.9 342L863.9 348L867.9 354L863.9 360L867.9 366L863.9 372L867.9 378L863.9 384L867.9 390L863.9 396L867.9 402L863.9 408L867.9 414L863.9 420L867.9 426L863.9 432L867.9 438L863.9 444L867.9 450L863.9 456L867.9 462L863.9 468L867.9 474L863.9 480L867.9 486L863.9 492L867.9 498L863.9 504L867.9 510L863.9 516L867.9 522L863.9 528L867.9 534L863.9 540L867.9 546L863.9 552L867.9 558L863.9 564L867.9 570L863.9 576L867.9 582L863.9 588L867.9 594L863.9 600L867.9 606L863.9 612L867.9 618L863.9 620"/>
+<path class="brke" stroke-width="1" d="M923.3 120L925.3 126L921.3 132L925.3 138L921.3 144L925.3 150L921.3 156L925.3 162L921.3 168L925.3 174L921.3 180L925.3 186L921.3 192L925.3 198L921.3 204L925.3 210L921.3 216L925.3 222L921.3 228L925.3 234L921.3 240L925.3 246L921.3 252L925.3 258L921.3 264L925.3 270L921.3 276L925.3 282L921.3 288L925.3 294L921.3 300L925.3 306L921.3 312L925.3 318L921.3 324L925.3 330L921.3 336L925.3 342L921.3 348L925.3 354L921.3 360L925.3 366L921.3 372L925.3 378L921.3 384L925.3 390L921.3 396L925.3 402L921.3 408L925.3 414L921.3 420L925.3 426L921.3 432L925.3 438L921.3 444L925.3 450L921.3 456L925.3 462L921.3 468L925.3 474L921.3 480L925.3 486L921.3 492L925.3 498L921.3 504L925.3 510L921.3 516L925.3 522L921.3 528L925.3 534L921.3 540L925.3 546L921.3 552L925.3 558L921.3 564L925.3 570L921.3 576L925.3 582L921.3 588L925.3 594L921.3 600L925.3 606L921.3 612L925.3 618L921.3 620"/>
+<text class="t2" x="894.6" y="134" font-size="10" text-anchor="middle">1 h 10 m</text>
+<line class="grid" x1="961.2" x2="961.2" y1="142" y2="620" stroke-width="1"/>
+<rect class="brk" x="969.4" y="120" width="57.4" height="500"/>
+<path class="brke" stroke-width="1" d="M969.4 120L971.4 126L967.4 132L971.4 138L967.4 144L971.4 150L967.4 156L971.4 162L967.4 168L971.4 174L967.4 180L971.4 186L967.4 192L971.4 198L967.4 204L971.4 210L967.4 216L971.4 222L967.4 228L971.4 234L967.4 240L971.4 246L967.4 252L971.4 258L967.4 264L971.4 270L967.4 276L971.4 282L967.4 288L971.4 294L967.4 300L971.4 306L967.4 312L971.4 318L967.4 324L971.4 330L967.4 336L971.4 342L967.4 348L971.4 354L967.4 360L971.4 366L967.4 372L971.4 378L967.4 384L971.4 390L967.4 396L971.4 402L967.4 408L971.4 414L967.4 420L971.4 426L967.4 432L971.4 438L967.4 444L971.4 450L967.4 456L971.4 462L967.4 468L971.4 474L967.4 480L971.4 486L967.4 492L971.4 498L967.4 504L971.4 510L967.4 516L971.4 522L967.4 528L971.4 534L967.4 540L971.4 546L967.4 552L971.4 558L967.4 564L971.4 570L967.4 576L971.4 582L967.4 588L971.4 594L967.4 600L971.4 606L967.4 612L971.4 618L967.4 620"/>
+<path class="brke" stroke-width="1" d="M1026.8 120L1028.8 126L1024.8 132L1028.8 138L1024.8 144L1028.8 150L1024.8 156L1028.8 162L1024.8 168L1028.8 174L1024.8 180L1028.8 186L1024.8 192L1028.8 198L1024.8 204L1028.8 210L1024.8 216L1028.8 222L1024.8 228L1028.8 234L1024.8 240L1028.8 246L1024.8 252L1028.8 258L1024.8 264L1028.8 270L1024.8 276L1028.8 282L1024.8 288L1028.8 294L1024.8 300L1028.8 306L1024.8 312L1028.8 318L1024.8 324L1028.8 330L1024.8 336L1028.8 342L1024.8 348L1028.8 354L1024.8 360L1028.8 366L1024.8 372L1028.8 378L1024.8 384L1028.8 390L1024.8 396L1028.8 402L1024.8 408L1028.8 414L1024.8 420L1028.8 426L1024.8 432L1028.8 438L1024.8 444L1028.8 450L1024.8 456L1028.8 462L1024.8 468L1028.8 474L1024.8 480L1028.8 486L1024.8 492L1028.8 498L1024.8 504L1028.8 510L1024.8 516L1028.8 522L1024.8 528L1028.8 534L1024.8 540L1028.8 546L1024.8 552L1028.8 558L1024.8 564L1028.8 570L1024.8 576L1028.8 582L1024.8 588L1028.8 594L1024.8 600L1028.8 606L1024.8 612L1028.8 618L1024.8 620"/>
+<text class="t2" x="998.1" y="134" font-size="10" text-anchor="middle">7 d 11 h</text>
+<text class="t1" x="1030.8" y="116" font-size="11" font-weight="600">Wed 23 Dec</text>
+<line class="grid" x1="1094.6" x2="1094.6" y1="142" y2="620" stroke-width="1"/>
+<text class="t3" x="1094.6" y="134" font-size="11" text-anchor="middle">09:00</text>
+<line class="grid" x1="1162.9" x2="1162.9" y1="142" y2="620" stroke-width="1"/>
 <line class="axis" x1="300" x2="1172" y1="142" y2="142" stroke-width="1"/>
 <text class="t1" x="24" y="182" font-size="12" font-weight="600">Planning</text>
 <g id="tl-p00"><title>Planning &amp; spec refinement: 2026-12-15 06:24 CST to 2026-12-15 06:43 CST (19 m)</title>
-<rect class="pl" x="304.8" y="171" width="30.5" height="14" rx="3"/>
+<rect class="pl" x="304.7" y="171" width="29.9" height="14" rx="3"/>
 </g>
-<text class="t2" x="304.8" y="162" font-size="11">00 Planning &amp; spec refinement</text>
+<text class="t2" x="304.7" y="162" font-size="11">00 Planning &amp; spec refinement</text>
 <g id="tl-plan1"><title>Phase 06a inserted: 2026-12-15 16:47 CST to 2026-12-15 16:52 CST (5 m)</title>
-<rect class="pl" x="698.2" y="171" width="4.8" height="14" rx="3"/>
+<rect class="pl" x="692.7" y="171" width="4.7" height="14" rx="3"/>
 </g>
-<text class="t2" x="698.2" y="162" font-size="11">Phase 06…</text>
+<text class="t2" x="692.7" y="162" font-size="11">Phase 06…</text>
 <g id="tl-plan2"><title>Phase 06b inserted: 2026-12-15 17:53 CST to 2026-12-15 18:00 CST (7 m)</title>
-<rect class="pl" x="761.2" y="171" width="6.7" height="14" rx="3"/>
+<rect class="pl" x="754.4" y="171" width="6.5" height="14" rx="3"/>
 </g>
-<text class="t2" x="761.2" y="162" font-size="11">Phase 06b…</text>
+<text class="t2" x="754.4" y="162" font-size="11">Phase 06b…</text>
 <g id="tl-plan3"><title>Phase 07a inserted: 2026-12-15 19:08 CST to 2026-12-15 19:16 CST (8 m)</title>
-<rect class="pl" x="832.8" y="171" width="7.6" height="14" rx="3"/>
+<rect class="pl" x="824.5" y="171" width="7.5" height="14" rx="3"/>
 </g>
-<text class="t2" x="832.8" y="162" font-size="11">Phase 07a inserted</text>
+<text class="t2" x="824.5" y="162" font-size="11">Phase 07a inserted</text>
 <g id="tl-plan4"><title>Phases 08a and 08b inserted: 2026-12-23 08:07 CST to 2026-12-23 08:16 CST (9 m)</title>
-<rect class="pl" x="1044.4" y="171" width="11.5" height="14" rx="3"/>
+<rect class="pl" x="1034.2" y="171" width="10.2" height="14" rx="3"/>
 </g>
-<text class="t2" x="1044.4" y="162" font-size="11">+08a, 08b</text>
+<text class="t2" x="1034.2" y="162" font-size="11">+08a, 08b</text>
 <g id="tl-plan5"><title>Phase 08c inserted: 2026-12-23 08:20 CST to 2026-12-23 08:30 CST (10 m)</title>
-<rect class="pl" x="1061" y="171" width="12.8" height="14" rx="3"/>
+<rect class="pl" x="1049" y="171" width="11.4" height="14" rx="3"/>
 </g>
 <line class="sep" x1="24" x2="1176" y1="192" y2="192" stroke-width="1"/>
 <text class="t1" x="24" y="210" font-size="12" font-weight="600">01</text>
 <text class="t2" x="58" y="210" font-size="12">Repository foundation &amp; governance</text>
 <g id="tl-p01"><title>Phase 01 Repository foundation &amp; governance, started 2026-12-15 06:58 CST, finished 2026-12-15 06:59 CST, merged 2026-12-15 06:59 CST, active 1 m</title>
-<rect class="ph" x="359.4" y="199" width="4" height="14" rx="3"/>
+<rect class="ph" x="358.2" y="199" width="4" height="14" rx="3"/>
 </g>
-<text class="t2" x="369.4" y="210" font-size="11">1 m</text>
+<text class="t2" x="368.2" y="210" font-size="11">1 m</text>
 <text class="t1" x="24" y="238" font-size="12" font-weight="600">02</text>
 <text class="t2" x="58" y="238" font-size="12">App shell, themes &amp; quality gates</text>
 <g id="tl-p02"><title>Phase 02 App shell, themes &amp; quality gates, started 2026-12-15 07:20 CST, finished 2026-12-15 07:23 CST, merged 2026-12-15 07:23 CST, active 3 m</title>
-<rect class="ph" x="394.7" y="227" width="4.8" height="14" rx="3"/>
+<rect class="ph" x="392.8" y="227" width="4.7" height="14" rx="3"/>
 </g>
-<text class="t2" x="405.6" y="238" font-size="11">3 m</text>
+<text class="t2" x="403.5" y="238" font-size="11">3 m</text>
 <text class="t1" x="24" y="266" font-size="12" font-weight="600">03</text>
 <text class="t2" x="58" y="266" font-size="12">Extraction core &amp; IOC list</text>
 <g id="tl-p03"><title>Phase 03 Extraction core &amp; IOC list, started 2026-12-15 12:22 CST, finished 2026-12-15 12:35 CST, merged 2026-12-15 12:35 CST, active 13 m</title>
-<rect class="ph" x="472.9" y="255" width="13.6" height="14" rx="3"/>
+<rect class="ph" x="470.7" y="255" width="13.3" height="14" rx="3"/>
 </g>
-<text class="t2" x="492.5" y="266" font-size="11">13 m</text>
+<text class="t2" x="490" y="266" font-size="11">13 m</text>
 <text class="t1" x="24" y="294" font-size="12" font-weight="600">03a</text>
 <text class="t2" x="58" y="294" font-size="12">NXIOC branding &amp; Nx theme</text>
 <g id="tl-p03a"><title>Phase 03a NXIOC branding &amp; Nx theme, started 2026-12-15 13:29 CST, finished 2026-12-15 13:37 CST, merged 2026-12-15 13:37 CST, active 8 m</title>
-<rect class="ph" x="543.1" y="283" width="8.4" height="14" rx="3"/>
+<rect class="ph" x="539.4" y="283" width="8.2" height="14" rx="3"/>
 </g>
-<text class="t2" x="557.4" y="294" font-size="11">8 m</text>
+<text class="t2" x="553.6" y="294" font-size="11">8 m</text>
 <text class="t1" x="24" y="322" font-size="12" font-weight="600">04</text>
 <text class="t2" x="58" y="322" font-size="12">Keyless lookup engine &amp; launch links</text>
 <g id="tl-p04"><title>Phase 04 Keyless lookup engine &amp; launch links, started 2026-12-15 13:51 CST, finished 2026-12-15 14:05 CST, merged 2026-12-15 14:05 CST, active 14 m</title>
-<rect class="ph" x="566.1" y="311" width="14.7" height="14" rx="3"/>
+<rect class="ph" x="562" y="311" width="14.4" height="14" rx="3"/>
 </g>
-<text class="t2" x="586.7" y="322" font-size="11">14 m</text>
+<text class="t2" x="582.3" y="322" font-size="11">14 m</text>
 <text class="t1" x="24" y="350" font-size="12" font-weight="600">05</text>
 <text class="t2" x="58" y="350" font-size="12">Popover card UI</text>
 <g id="tl-p05"><title>Phase 05 Popover card UI, started 2026-12-15 14:07 CST, finished 2026-12-15 14:23 CST, merged 2026-12-15 14:23 CST, active 16 m</title>
-<rect class="ph" x="582.8" y="339" width="16.7" height="14" rx="3"/>
+<rect class="ph" x="578.4" y="339" width="16.4" height="14" rx="3"/>
 </g>
-<text class="t2" x="605.6" y="350" font-size="11">16 m</text>
+<text class="t2" x="600.8" y="350" font-size="11">16 m</text>
 <text class="t1" x="24" y="378" font-size="12" font-weight="600">06</text>
 <text class="t2" x="58" y="378" font-size="12">README, usage &amp; limitations</text>
 <g id="tl-p06"><title>Phase 06 README, usage &amp; limitations, started 2026-12-15 14:45 CST, finished 2026-12-15 14:49 CST, merged 2026-12-15 14:49 CST, active 4 m</title>
-<rect class="ph" x="622.6" y="367" width="4.2" height="14" rx="3"/>
+<rect class="ph" x="617.3" y="367" width="4.1" height="14" rx="3"/>
 </g>
-<text class="t2" x="632.8" y="378" font-size="11">4 m</text>
+<text class="t2" x="627.4" y="378" font-size="11">4 m</text>
 <text class="t1" x="24" y="406" font-size="12" font-weight="600">06a</text>
 <text class="t2" x="58" y="406" font-size="12">IOC selection, block message &amp; clic…</text>
 <g id="tl-p06a"><title>Phase 06a IOC selection, block message &amp; click-to-copy, started 2026-12-15 16:54 CST, finished 2026-12-15 17:02 CST, merged 2026-12-15 17:02 CST, active 8 m</title>
-<rect class="ph" x="704.9" y="395" width="7.6" height="14" rx="3"/>
+<rect class="ph" x="699.3" y="395" width="7.5" height="14" rx="3"/>
 </g>
-<text class="t2" x="718.5" y="406" font-size="11">8 m</text>
+<text class="t2" x="712.7" y="406" font-size="11">8 m</text>
 <text class="t1" x="24" y="434" font-size="12" font-weight="600">06b</text>
 <text class="t2" x="58" y="434" font-size="12">Add card IOCs to the list</text>
 <g id="tl-p06b"><title>Phase 06b Add card IOCs to the list, started 2026-12-15 18:06 CST, finished 2026-12-15 18:15 CST, merged 2026-12-15 18:15 CST, active 9 m</title>
-<rect class="ph" x="773.6" y="423" width="8.6" height="14" rx="3"/>
+<rect class="ph" x="766.6" y="423" width="8.4" height="14" rx="3"/>
 </g>
-<text class="t2" x="788.2" y="434" font-size="11">9 m</text>
+<text class="t2" x="781" y="434" font-size="11">9 m</text>
 <text class="t1" x="24" y="462" font-size="12" font-weight="600">07</text>
 <text class="t2" x="58" y="462" font-size="12">Hardening, security review &amp; browse…</text>
 <g id="tl-p07"><title>Phase 07 Hardening, security review &amp; browser QA, started 2026-12-15 18:38 CST, finished 2026-12-15 18:58 CST, merged 2026-12-15 18:58 CST, active 20 m</title>
-<rect class="ph" x="804.1" y="451" width="19.1" height="14" rx="3"/>
+<rect class="ph" x="796.5" y="451" width="18.7" height="14" rx="3"/>
 </g>
-<text class="t2" x="829.2" y="462" font-size="11">20 m</text>
+<text class="t2" x="821.2" y="462" font-size="11">20 m</text>
 <text class="t1" x="24" y="490" font-size="12" font-weight="600">07a</text>
 <text class="t2" x="58" y="490" font-size="12">CIDR blocks as IOCs</text>
 <g id="tl-p07a"><title>Phase 07a CIDR blocks as IOCs, started 2026-12-15 19:28 CST, finished 2026-12-15 19:45 CST, merged 2026-12-15 19:45 CST, active 17 m</title>
-<rect class="ph" x="851.9" y="479" width="16.2" height="14" rx="3"/>
+<rect class="ph" x="843.2" y="479" width="15.9" height="14" rx="3"/>
 </g>
-<text class="t2" x="874.1" y="490" font-size="11">17 m</text>
+<text class="t2" x="865.1" y="490" font-size="11">17 m</text>
 <text class="t1" x="24" y="518" font-size="12" font-weight="600">08</text>
 <text class="t2" x="58" y="518" font-size="12">Release 1.0.0</text>
 <g id="tl-p08"><title>Phase 08 Release 1.0.0, started 2026-12-15 20:55 CST, finished 2026-12-15 20:58 CST, merged 2026-12-15 20:58 CST, active 3 m</title>
-<rect class="ph" x="949.3" y="507" width="12.9" height="14" rx="3"/>
+<rect class="ph" x="940" y="507" width="12.7" height="14" rx="3"/>
 </g>
-<text class="t2" x="968.3" y="518" font-size="11">3 m</text>
+<text class="t2" x="958.7" y="518" font-size="11">3 m</text>
 <text class="t1" x="24" y="546" font-size="12" font-weight="600">08a</text>
 <text class="t2" x="58" y="546" font-size="12">Auto-research (prefetch lookups)</text>
 <g id="tl-p08a"><title>Phase 08a Auto-research (prefetch lookups), started 2026-12-23 08:56 CST, finished 2026-12-23 09:16 CST, merged 2026-12-23 09:16 CST, active 20 m</title>
-<rect class="ph" x="1106.9" y="535" width="25.5" height="14" rx="3"/>
+<rect class="ph" x="1090" y="535" width="22.8" height="14" rx="3"/>
 </g>
-<text class="t2" x="1138.5" y="546" font-size="11">20 m</text>
+<text class="t2" x="1118.8" y="546" font-size="11">20 m</text>
 <text class="t1" x="24" y="574" font-size="12" font-weight="600">08b</text>
 <text class="t2" x="58" y="574" font-size="12">AbuseIPDB launch button</text>
 <g id="tl-p08b"><title>Phase 08b AbuseIPDB launch button, started 2026-12-23 09:31 CST, finished 2026-12-23 09:36 CST, merged 2026-12-23 09:36 CST, active 5 m</title>
-<rect class="ph" x="1151.6" y="563" width="6.4" height="14" rx="3"/>
+<rect class="ph" x="1129.9" y="563" width="5.7" height="14" rx="3"/>
 </g>
-<text class="t2" x="1145.6" y="574" font-size="11" text-anchor="end">5 m</text>
+<text class="t2" x="1141.6" y="574" font-size="11">5 m</text>
 <text class="t1" x="24" y="602" font-size="12" font-weight="600">08c</text>
 <text class="t2" x="58" y="602" font-size="12">Research buttons on every IOC row</text>
-<g id="tl-p08c"><title>Phase 08c Research buttons on every IOC row, started 2026-12-23 09:44 CST, active &lt; 1 m so far</title>
-<rect class="ph" x="1168.2" y="591" width="4" height="14" rx="3"/>
-<path class="ph" d="M1174.2 591l7 7l-7 7z"/>
+<g id="tl-p08c"><title>Phase 08c Research buttons on every IOC row, started 2026-12-23 09:44 CST, finished 2026-12-23 10:05 CST, merged 2026-12-23 10:05 CST, active 21 m</title>
+<rect class="ph" x="1144.7" y="591" width="23.9" height="14" rx="3"/>
 </g>
-<text class="t2" x="1162.2" y="602" font-size="11" text-anchor="end">&lt; 1 m so far</text>
+<text class="t2" x="1138.7" y="602" font-size="11" text-anchor="end">21 m</text>
 <text class="t3" x="24" y="646" font-size="11">Generated by scripts/phase_timeline.py from the Phase Log Timeline bullets and git. Idle gaps are collapsed; bar lengths within a session share one scale.</text>
 </svg>
