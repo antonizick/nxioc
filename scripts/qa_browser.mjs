@@ -411,6 +411,46 @@ async function a11y(b) {
   return out;
 }
 
+// Phase 08b: the AbuseIPDB button in the card footer (IP, domain, verified and unverified CIDR, hash), both themes.
+// Live lookups are switched off, so the run makes no network request at all.
+async function abuse(b, opts) {
+  const { cdp } = b;
+  const net = recordNetwork(cdp);
+  const shots = [];
+  async function shot(name) {
+    if (!opts.shots) return;
+    await mkdir(opts.shots, { recursive: true });
+    const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 82 });
+    const file = join(opts.shots, `NXI_phase08b-${name}.jpg`);
+    await writeFile(file, Buffer.from(data, 'base64'));
+    shots.push(file);
+  }
+  await openApp(cdp);
+  await evaluate(cdp, `document.getElementById('toggle-live').getAttribute('aria-pressed') === 'true' && document.getElementById('toggle-live').click()`);
+  await paste(cdp, 'Block 8.8.8.8, example.com, 203.0.113.0/24, 172.64.0.0/13 and d41d8cd98f00b204e9800998ecf8427e.');
+  const out = { cards: [] };
+  for (const value of ['8.8.8.8', 'example.com', '203.0.113.0/24', '172.64.0.0/13', 'd41d8cd98f00b204e9800998ecf8427e']) {
+    await clickRow(cdp, value);
+    await sleep(500);
+    out.cards.push(await evaluate(cdp, `(() => { const c = document.querySelector('#card-root .card'); return { value: ${JSON.stringify(value)},
+      links: [...c.querySelectorAll('a.launch')].map((a) => a.textContent.replace('↗', '') + ' ' + a.href + ' ' + a.target + ' ' + a.rel),
+      reputation: c.querySelector('.reputation p').textContent, footer: !!c.querySelector('.card-launch'),
+      bg: (c.querySelector('.launch-abuseipdb') ? getComputedStyle(c.querySelector('.launch-abuseipdb')).backgroundColor : null) }; })()`));
+    if (value === '8.8.8.8') await shot('card-footer-ip-light');
+    if (value === '203.0.113.0/24') await shot('card-footer-cidr-light');
+    await key(cdp, 'Escape');
+    await sleep(300);
+  }
+  await evaluate(cdp, `document.getElementById('toggle-theme').click()`);
+  await sleep(400);
+  await clickRow(cdp, '8.8.8.8');
+  await sleep(500);
+  await shot('card-footer-ip-dark');
+  out.requestsToAbuseipdb = net.count;
+  out.shots = shots;
+  return out;
+}
+
 // Phase 07a: Add on the CIDR row of the 8.8.8.8 card, the "Networks (CIDR)" group, the broad cue, screenshots.
 async function cidr(b, opts) {
   const { cdp } = b;
@@ -661,7 +701,7 @@ async function auto(b, opts) {
 // ---------------------------------------------------------------- main
 const [which, scenario = 'matrix', ...rest] = process.argv.slice(2);
 const bin = BINARIES[which] || which;
-if (!bin || !existsSync(bin)) { console.error('usage: node scripts/qa_browser.mjs <chromium|brave|path> <matrix|links|static|perf|hostile|a11y|cidr|auto> [--iocs a,b] [--wrap off] [--shots dir] [--root dir] [--delay ms]'); process.exit(2); }
+if (!bin || !existsSync(bin)) { console.error('usage: node scripts/qa_browser.mjs <chromium|brave|path> <matrix|links|static|perf|hostile|a11y|cidr|auto|abuse> [--iocs a,b] [--wrap off] [--shots dir] [--root dir] [--delay ms]'); process.exit(2); }
 const opts = {};
 for (let i = 0; i < rest.length; i += 2) {
   if (rest[i] === '--iocs') opts.iocs = rest[i + 1].split(',');
@@ -670,7 +710,7 @@ for (let i = 0; i < rest.length; i += 2) {
   if (rest[i] === '--delay') opts.delay = rest[i + 1];
   if (rest[i] === '--root') APP = resolve(rest[i + 1]); // test another checkout or an unzipped release (perf baseline: main)
 }
-const SCENARIOS = { matrix, links, static: staticChecks, perf, hostile, a11y, cidr, auto };
+const SCENARIOS = { matrix, links, static: staticChecks, perf, hostile, a11y, cidr, auto, abuse };
 const b = await launch(bin);
 b.bin = bin;
 // Phase 08a: every scenario but `auto` measures click-only behaviour, as in 1.0.0 (a fresh profile would default to on).

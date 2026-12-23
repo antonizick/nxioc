@@ -1,6 +1,6 @@
 # NXIOC Extractor (NXI)
 
-NXIOC Extractor is a single-page IOC extractor for SOC work that needs **no API key, no build and no install**. Paste any text (alerts, emails, logs, reports) into the left pane. The middle pane lists the IP addresses, domains and file hashes found in it, as raw values or defanged. Click an IOC and a card opens with live enrichment from free, keyless sources, and with launch buttons for VirusTotal and IPinfo. Vanilla HTML, CSS and JavaScript only; no dependencies.
+NXIOC Extractor is a single-page IOC extractor for SOC work that needs **no API key, no build and no install**. Paste any text (alerts, emails, logs, reports) into the left pane. The middle pane lists the IP addresses, domains and file hashes found in it, as raw values or defanged. Click an IOC and a card opens with live enrichment from free, keyless sources, and with launch buttons for VirusTotal, IPinfo and AbuseIPDB. Vanilla HTML, CSS and JavaScript only; no dependencies.
 
 ![NXIOC Extractor in the dark Nx theme: memo pane, extracted IOCs and an open card for 8.8.8.8](docs/qa/NXI_phase05-card-ip-8.8.8.8-dark.jpg)
 
@@ -38,6 +38,8 @@ A click, or **Auto-research** for each listed IP, CIDR and domain (one IOC every
 | IP, Domain, Hash | VirusTotal | *link-out only* | opens `virustotal.com/gui/ip-address/…`, `/domain/…` or `/file/…` in a new tab | none | n/a | n/a |
 | IP | IPinfo | *link-out only* | opens `ipinfo.io/{ip}` in a new tab (the live ipinfo row above is separate) | none | n/a | n/a |
 | CIDR | IPinfo | *link-out only*, IPv4 `/8`, `/16`, `/24` only | opens the range report `ipinfo.io/ips/{network}/{len}` | none | n/a | n/a |
+| IP, Domain | AbuseIPDB | *link-out only* | opens `abuseipdb.com/check/{ip or domain}` in a new tab (a domain is redirected to the report of the address it resolves to) | none | n/a | n/a |
+| CIDR | AbuseIPDB | *link-out only*, IPv4 `/24`–`/31` and a few IPv6 prefixes | opens the block report `abuseipdb.com/check-block/{network}/{len}` | none | n/a | n/a |
 
 A **CIDR** card is network-only: Location (country) and Network from RDAP and RIPEstat, queried with the normalised network (`203.0.113.45/24` → `203.0.113.0/24`). InternetDB and ipinfo are not queried for a range, there is no Exposure section, and the Indicators strip stays gray.
 
@@ -58,6 +60,7 @@ There are **no reputation verdicts or scores** anywhere: VirusTotal needs a key,
 - **Very large pastes stop wrapping.** Above 256 KiB the memo scrolls sideways instead of wrapping lines, because the browser's own layout of a wrapped multi-MB text box can freeze the page for seconds (about 5 s for 2 MiB in Brave). A 2 MiB paste then takes about half a second (ADR-0021).
 - **Long or odd API values are shortened on the card:** one value to 200 characters, a list to 50 values or 600 characters with the rest behind "N more" (up to 500), and at most 6 tags in the Indicators strip (ADR-0021).
 - **No VirusTotal page for ranges.** A CIDR card has no VirusTotal button; its Reputation block says to open an address from the range instead. IPinfo has range reports only for IPv4 `/8`, `/16` and `/24`, so other ranges (and every IPv6 range) have no launch button at all (checked in Phase 07a, [docs/NXI_QA.md](docs/NXI_QA.md)).
+- **AbuseIPDB: block pages, Cloudflare and no score.** AbuseIPDB serves a block report only for IPv4 `/24`–`/31` and the IPv6 prefixes `/52`, `/56`, `/64`, `/96`, `/120` and `/127` that were checked; any other range gets no AbuseIPDB button (it would land on AbuseIPDB's home page). AbuseIPDB shows a Cloudflare check ("Just a moment...") on a first visit, which passed on its own in a normal browser; automated or headless browsers are blocked. It is a link-out only: no score is fetched or shown (its API needs a key). Hashes have no AbuseIPDB button.
 - **Ranges get registry data only.** Shodan InternetDB and ipinfo are not queried for a CIDR (they answer per address), so a range card has no ports, hostnames, tags or city.
 - **Browsers:** Chromium and Brave only (tested: Chromium 155, Brave 156, over `file://` and a local server; [docs/NXI_QA.md](docs/NXI_QA.md)).
 

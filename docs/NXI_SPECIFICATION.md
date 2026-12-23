@@ -178,3 +178,10 @@ The project lives in a single Git repository, private on GitHub (A4), ready to p
 6. **Decided.** Browsers: Chromium plus Brave (A6).
 7. **Decided.** Delivery: `file://`, classic scripts (A7).
 8. **Open (Needed by Phase 08).** Making the repo public: default is to keep it private. Ask Nick at release.
+
+### 4.14 Amendment v10 (2026-12-23 09:34 CST, Phase 08b): AbuseIPDB launch button
+Owner request (`/phase-add`, 2026-12-23 08:07 CST). ADR-0025 and its Phase 08b addendum. **Extends §2.2 and H6.**
+- **A1 Button.** Cards end with **AbuseIPDB** after VirusTotal and IPinfo (`target="_blank" rel="noopener noreferrer"`), a link-out only: the page never requests AbuseIPDB and shows no score.
+- **A2 Types and URLs.** IPv4/IPv6 `https://www.abuseipdb.com/check/<ip>` (IPv6 `:` literal); domain `…/check/<domain>` (AbuseIPDB redirects to the report of the resolved address); CIDR `…/check-block/<network>/<len>` only for IPv4 `/24`–`/31` and IPv6 `/52`, `/56`, `/64`, `/96`, `/120`, `/127` (other lengths land on the AbuseIPDB home page). Hashes: none.
+- **A3 Reputation text.** "Reputation checks live on VirusTotal and AbuseIPDB", "…on VirusTotal" or "…on AbuseIPDB" (a CIDR) according to the buttons present; the old range text only when neither exists.
+- **A4 Colour.** `#ff0000` from the AbuseIPDB logo file, black label (5.25:1).
