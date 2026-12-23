@@ -8,7 +8,7 @@ If GitHub private reporting is unavailable to you, open a public issue that says
 ## Baseline (S1–S6, summary)
 Full text: `docs/NXI_SPECIFICATION.md` §4.3.
 - **S1** No HTML injection: pasted text and API responses are rendered with `textContent` only; no `innerHTML`, `eval` or `new Function`.
-- **S2** No request during extraction or page load; a click sends only the clicked indicator (or its resolved IP), and nothing when "Live lookups" is off.
+- **S2** No request at page load; a click sends only the clicked indicator (or its resolved IP). With "Auto-research" on (default, spec §4.13) the listed IPs, CIDRs and domains are also sent in the background, one at a time, as validated values only (never the pasted text, never hashes or reserved values). Nothing is sent when "Live lookups" is off.
 - **S3** Fixed endpoint templates; the value is validated and URL-encoded; `fetch` only in `src/lookup.js`. Requests carry no cookies (`credentials: 'omit'`), no referrer and no custom headers, one at a time, and results stay in memory for the session only.
 - **S4** No API keys, analytics, third-party scripts, fonts or CDNs; `localStorage` holds only preferences.
 - **S5** External links use `target="_blank" rel="noopener noreferrer"`.
@@ -23,7 +23,7 @@ NXIOC Extractor is a static page opened from `file://` or a static server. It ha
 - **Content Security Policy** (meta tag): `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https:; base-uri 'none'; form-action 'none'`. `connect-src https:` is as wide as it is because rdap.org redirects to many registry servers (ADR-0010). Inline scripts and event handlers are blocked.
 - **No keys, no telemetry.** No API key exists in the repository; there are no third-party scripts, fonts or CDNs; `localStorage` holds the three display preferences only (S4). CI runs gitleaks (S6).
 - **Outbound links** use a fixed template, the validated raw value and `target="_blank" rel="noopener noreferrer"` (S5). The optional header link accepts only an absolute `http(s)` URL set in the source (ADR-0018).
-- **Privacy exposure** is the clicked value reaching the third-party services listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); see the README's *Privacy and opsec* for the DNS tip-off risk and the *Live lookups* switch.
+- **Privacy exposure** is the clicked value (and, with Auto-research on, every listed IP, CIDR and domain) reaching the third-party services listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); see the README's *Privacy and opsec* for the DNS tip-off risk and the *Live lookups* switch.
 - **Out of scope:** a compromised browser, a malicious copy of the repository, and the behaviour of the third-party services themselves.
 - **Hostile or oversized responses** are bounded: bodies over 2,000,000 characters count as a failed source, and the card clips values (200 characters) and lists (50 values or 600 characters inline, 500 at most) so a hostile source cannot flood the page (ADR-0021).
 

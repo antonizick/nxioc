@@ -177,3 +177,59 @@ Probe with curl (19:38–19:40 CST) to find which ranges have a page: **200** fo
 - `docs/qa/NXI_phase07a-card-cidr-light-defanged.jpg`: the network-only CIDR card with the IPinfo range button.
 - `docs/qa/NXI_phase07a-card-cidr-no-launch-light.jpg`: the `/13` card without launch buttons.
 
+
+## 12. Auto-research (Phase 08a, ADR-0024, spec §4.13)
+**Recorded:** 2026-12-23 09:15 CST (runs 09:00–09:15 CST). Runs **A** (Chromium 159.0.8154.112) and **B** (Brave 159.1.101.67, Chrome/159.0.8154.113), headless over `file://`, fresh profiles (so Auto-research starts **on**, from `AUTO_RESEARCH_DEFAULT`), default Shields. The `auto` scenario runs a scratch copy of the app whose only change is `AUTO_RESEARCH_DELAY_MS`. **Gate:** review by Nick.
+Reproduce: `node scripts/qa_browser.mjs <chromium|brave> auto [--shots docs/qa]` (sample, 1500 ms) and `… auto --delay 5000 --iocs 8.8.8.8,1.1.1.1,example.com,9.9.9.9` (real delay). Every other scenario now presets `nxi.auto=false`, so they keep measuring click-only (1.0.0) behaviour.
+
+### 12.1 (a) Background run over the sample (delay 1500 ms)
+| Check | A | B |
+|---|---|---|
+| Eligible IOCs researched (5 IPs, 6 domains; CIDR `198.51.100.0/24` is reserved) | 11/11 | 11/11 |
+| First request after the paste (settle 1000 ms + 150 ms debounce) | 1196 ms | 1198 ms |
+| Requests in flight at once (max) / overlap between requests | 1 / 0 ms | 1 / 0 ms |
+| Smallest gap between one background IOC's last response and the next one's first request | **1501 ms** | **1503 ms** |
+| Requests per IOC (IP 5; domain 4 + 5 for its resolved IP; NXDOMAIN domains 4) | each source once | each source once |
+| CIRCL (hash) requests / requests for the 12 reserved values | 0 / 0 | 0 / 0 |
+| Progress cue seen | `0/11` … `10/11`, then hidden | same |
+| Console | 3 network errors: RDAP 400/404 for the fictional `*.example.org/.net` subdomains (expected) | none |
+
+### 12.2 (b) (c) Clicks
+| Check | A | B |
+|---|---|---|
+| (b) Click on `8.8.8.8` after it was researched: card open, loading sections, new requests | open, 0, **0** | open, 0, **0** |
+| (c) Click on `cdn.evil.example.net` (last, unreached) while `1.1.1.1` waited: its 4 requests came next | yes (next 4) | yes (next 4) |
+| After the click the background resumed with `1.1.1.1` (the delay had already passed) and never researched the clicked IOC again | yes | yes |
+
+### 12.3 (d) (e) (f) Off, reload, Live off
+| Check | A | B |
+|---|---|---|
+| Toggle off: `aria-pressed=false`, `nxi.auto=false`, notice = 1.0.0 text, cue hidden | yes | yes |
+| (e) Reload: still off (`aria-pressed=false`, empty box) | yes | yes |
+| (d) Paste with Auto-research off, then wait 4 s: requests | **0** | **0** |
+| (f) Live lookups off with a background request in flight: that request | `net::ERR_ABORTED` (RIPEstat prefix) | `net::ERR_ABORTED` (ipinfo) |
+| (f) Requests after Live off (waited 5 s) / status | **0** / inactive, cache empty | **0** / inactive, cache empty |
+| (f) Control while Live is off | `aria-disabled=true`, dashed and muted, state kept (on); notice "Live lookups are off: nothing leaves this page." | same |
+| `static` scenario (Auto off preset): requests on load / paste / interactions; CSP probe | 0 / 0 / 0; inline script, handler and remote script blocked | same |
+| `localStorage` after `static` | `nxi.theme`, `nxi.sound`, `nxi.auto` | same |
+
+### 12.4 Real delay (5000 ms, 4 IOCs)
+Run before the final checkbox-cue CSS change, which touched only the look.
+| IOC (in order) | A gap after previous | B gap after previous |
+|---|---|---|
+| `8.8.8.8` (first request after paste) | 1171 ms | 1173 ms |
+| `1.1.1.1` | 5005 ms | 5002 ms |
+| `9.9.9.9` | 5003 ms | 5003 ms |
+| `example.com` (+ its resolved IP, 9 requests) | 5007 ms | 5005 ms |
+Both: 0 overlap, max 1 in flight, 0 CIRCL, (b) 0 new requests on the researched card, (d) 0 on paste with it off, (f) the request in flight aborted and 0 after. Some IOCs took 9–15 s because one source (ipinfo or rdap.org) ran into the 8 s timeout; the next IOC still waited the full delay after the timeout.
+
+### 12.5 Rate-limit pause
+Not exercised against the live service on purpose (no deliberate InternetDB burn). Covered by `tests/autoresearch.test.mjs` with a stubbed InternetDB 429 (pauses, stays paused for a new list, clicks still work, the cue reads "paused: Shodan rate limit" and the status line announces it once) and an ipinfo 429 (no pause). No 429 occurred in any run above (about 30 InternetDB requests over 25 minutes from two browsers).
+
+### 12.6 Screenshots (Chromium, 1400 × 900, `auto --shots docs/qa`; the theme is in the file name)
+- `docs/qa/NXI_phase08a-control-on-idle-light.jpg`: fresh browser, Auto-research ticked (accent box with ✓), the Auto-on notice.
+- `docs/qa/NXI_phase08a-progress-cue-light.jpg`: the run in progress, cue `1/11`.
+- `docs/qa/NXI_phase08a-card-instant-light.jpg`: the `8.8.8.8` card opened from the cache, complete on first paint.
+- `docs/qa/NXI_phase08a-control-off-light.jpg` and `…-control-off-dark.jpg`: unticked (empty box), the 1.0.0 notice.
+- `docs/qa/NXI_phase08a-control-on-dark.jpg`: ticked again in dark, cue `0/11`.
+- `docs/qa/NXI_phase08a-control-disabled-live-off-light.jpg`: Live lookups off: the control dashed and muted, still ticked, the Live-off notice.

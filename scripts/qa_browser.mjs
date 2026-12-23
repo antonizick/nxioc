@@ -12,6 +12,14 @@
 //   a11y                     reduced-motion and 200 % zoom emulation checks
 //   cidr    [--shots dir]    Phase 07a: Add on the 8.8.8.8 card's CIDR row (list group, marker, card stays open,
 //                            "Added", 0 requests from adding); broad cue; screenshots of the card and both themes
+//   auto    [--delay ms] [--iocs a,b] [--shots dir]
+//                           Phase 08a auto-research (ADR-0024) on a scratch copy with AUTO_RESEARCH_DELAY_MS = --delay
+//                           (default 1500): (a) paste -> background spans never overlap, >= delay apart, settle time,
+//                           no CIRCL, reserved 0 requests; (b) researched IOC opens with 0 requests; (c) a click on an
+//                           unreached IOC is served next; (d) Auto off -> 0 requests on paste; (e) reload keeps the
+//                           choice; (f) Live off mid-run aborts the request in flight and sends nothing more.
+//                           --iocs replaces the pasted text with just these values (the real-delay run).
+// Every other scenario runs with Auto-research off (nxi.auto=false preset), so it measures click-only behaviour as in 1.0.0.
 // matrix: --iocs values not in the sample are appended to the pasted text, so any IOC (e.g. a CIDR) can be clicked.
 // Every scenario takes --root <dir> to test another copy of the app (default: this checkout).
 import { spawn } from 'node:child_process';
@@ -488,20 +496,187 @@ async function cidr(b, opts) {
   return out;
 }
 
+// ---------------------------------------------------------------- Phase 08a: auto-research
+async function auto(b, opts) {
+  const delay = opts.delay ? Number(opts.delay) : 1500;
+  const dir = await mkdtemp(join(tmpdir(), 'nxi-auto-'));
+  await cp(join(APP, 'src'), join(dir, 'src'), { recursive: true });
+  await cp(join(APP, 'index.html'), join(dir, 'index.html'));
+  const appJs = join(dir, 'src/app.js');
+  const code = await readFile(appJs, 'utf8');
+  if (!/^const AUTO_RESEARCH_DELAY_MS = 5000;$/m.test(code)) throw new Error('AUTO_RESEARCH_DELAY_MS line not found');
+  await writeFile(appJs, code.replace(/^const AUTO_RESEARCH_DELAY_MS = 5000;$/m, `const AUTO_RESEARCH_DELAY_MS = ${delay};`));
+  const file = join(dir, 'index.html');
+  const text = opts.iocs ? opts.iocs.join('\n') : await readFile(join(APP, 'samples/NXI_mixed-sample.txt'), 'utf8');
+  const { cdp } = b;
+  const net = recordNetwork(cdp);
+  const logs = consoleLog(cdp);
+  const out = { delayMs: delay };
+  const shots = [];
+  async function shot(name) {
+    if (!opts.shots) return;
+    await mkdir(opts.shots, { recursive: true });
+    const r = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 82 });
+    const theme = await evaluate(cdp, `document.documentElement.getAttribute('data-theme')`);
+    const path = join(opts.shots, `NXI_phase08a-${name}-${theme}.jpg`);
+    await writeFile(path, Buffer.from(r.data, 'base64'));
+    shots.push(path);
+  }
+  const header = () => evaluate(cdp, `(() => { const t = document.getElementById('toggle-auto'); const c = document.getElementById('auto-progress');
+    return { pressed: t.getAttribute('aria-pressed'), disabled: t.getAttribute('aria-disabled'), title: t.title, glyph: getComputedStyle(t, '::before').content,
+      cue: c.hidden ? null : c.textContent, notice: document.getElementById('notice').textContent, stored: localStorage.getItem('nxi.auto') }; })()`);
+  const status = () => evaluate(cdp, `({ ...NXI.lookup.prefetchStatus(), stats: NXI.lookup._stats() })`);
+
+  await openApp(cdp, file);
+  out.fresh = await header();
+  await shot('control-on-idle');
+  // (a) paste: the background run
+  const pastedAt = await evaluate(cdp, `Date.now()`);
+  await paste(cdp, text);
+  const cues = new Set();
+  let clicked = null;
+  const t0 = Date.now();
+  for (;;) {
+    const st = await status();
+    const h = await header();
+    if (h.cue) cues.add(h.cue);
+    if (st.done === 1 && !clicked && st.active && !opts.iocs) {
+      // (c) click the last eligible IOC that has not been reached yet
+      const target = await evaluate(cdp, `(() => { const vals = [...document.querySelectorAll('#iocs li.ioc')].filter((l) => !l.dataset.reserved && /^(ipv4|ipv6|cidr|domain)$/.test(l.dataset.type)).map((l) => l.dataset.value);
+        return vals[vals.length - 1]; })()`);
+      clicked = { value: target, at: net.count, wall: Date.now() / 1000 };
+      await shot('progress-cue');
+      await clickRow(cdp, target);
+      await sleep(300);
+      await key(cdp, 'Escape');
+    }
+    if (!st.active && st.total && st.stats.queued === 0 && st.stats.inFlight === 0) { out.final = st; break; }
+    if (Date.now() - t0 > 240000) { out.final = { timeout: true, ...st }; break; }
+    await sleep(200);
+  }
+  out.cues = [...cues];
+  const reqs = net.all();
+  // Map every request to its IOC: a listed value, or a domain's resolved IP (counted as that domain's research).
+  const targets = await evaluate(cdp, `(() => { const rows = [...document.querySelectorAll('#iocs li.ioc')].map((l) => ({ value: l.dataset.value, type: l.dataset.type, reserved: l.dataset.reserved || null }));
+    return rows.map((r) => { let child = null; if (r.type === 'domain') { const e = NXI.lookup.run({ value: r.value, type: 'domain' }, null, { live: true }); child = e.sections && e.sections.resolved ? e.sections.resolved.ip : null; } return { ...r, child }; }); })()`);
+  const decode = (u) => { try { return decodeURIComponent(u); } catch { return u; } };
+  const esc = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const ownerOf = (url) => {
+    const u = decode(url).replace(/^https?:\/\/[^/]+/, ''); // path and query only (dns.google is also a listed domain)
+    const hit = (v) => new RegExp(`[/=]${esc(v)}(?:[/&]|$)`).test(u);
+    const direct = targets.find((t) => hit(t.value));
+    if (direct) return direct.value;
+    const viaChild = targets.find((t) => t.child && hit(t.child));
+    return viaChild ? viaChild.value + ' (resolved ' + viaChild.child + ')' : 'other:' + url;
+  };
+  const spans = [];
+  reqs.forEach((r, i) => {
+    const k = ownerOf(r.url).replace(/ \(resolved .*\)$/, '');
+    let s = spans[spans.length - 1];
+    if (!s || s.ioc !== k) spans.push((s = { ioc: k, first: r.start, last: r.end ?? r.start, n: 0, wallFirst: r.wall, idx: [] }));
+    s.last = Math.max(s.last, r.end ?? r.start); s.n++; s.idx.push(i);
+  });
+  out.spans = spans.map((s, i) => ({ ioc: s.ioc, requests: s.n, startMs: Math.round((s.wallFirst * 1000) - pastedAt),
+    gapAfterPreviousMs: i ? Math.round((s.first - spans[i - 1].last) * 1000) : null, durationMs: Math.round((s.last - s.first) * 1000) }));
+  out.maxOverlapMs = Math.max(0, ...reqs.slice(1).map((r, i) => Math.round(((reqs[i].end ?? reqs[i].start) - r.start) * 1000)));
+  out.firstRequestAfterPasteMs = reqs.length ? Math.round(reqs[0].wall * 1000 - pastedAt) : null;
+  out.circl = reqs.filter((r) => /hashlookup/.test(r.url)).length;
+  const reserved = targets.filter((t) => t.reserved).map((t) => t.value);
+  out.reservedRequests = reqs.filter((r) => reserved.some((v) => new RegExp(`[/=]${esc(v)}(?:[/&]|$)`).test(decode(r.url).replace(/^https?:\/\/[^/]+/, '')))).length;
+  out.reservedListed = reserved.length;
+  out.eligible = targets.filter((t) => !t.reserved && t.type !== 'md5' && t.type !== 'sha1' && t.type !== 'sha256').map((t) => t.value);
+  // Requests per IOC: each source once (a span split by the clicked IOC's jobs is still one research).
+  out.requestsPerIoc = Object.fromEntries(out.eligible.map((v) => [v, spans.filter((s) => s.ioc === v).reduce((n, s) => n + s.n, 0)]));
+  out.unattributed = spans.filter((s) => s.ioc.startsWith('other:')).map((s) => s.ioc);
+  if (clicked) {
+    const after = reqs.slice(clicked.at).map((r) => ownerOf(r.url).replace(/ \(resolved .*\)$/, ''));
+    out.clickUnreached = { value: clicked.value, next: after.slice(0, 6), servedWithin2: after.slice(0, 2).includes(clicked.value) };
+  }
+  // Background spans: consecutive spans of different IOCs, except the clicked one, must be >= delay apart.
+  const bgGaps = out.spans.filter((s, i) => i && s.ioc !== (clicked && clicked.value) && spans[i - 1].ioc !== (clicked && clicked.value)).map((s) => s.gapAfterPreviousMs);
+  out.minBackgroundGapMs = bgGaps.length ? Math.min(...bgGaps) : null;
+  out.requestTotal = reqs.length;
+
+  // (b) a researched IOC opens complete with 0 new requests
+  const researched = out.eligible[0];
+  const mark = net.count;
+  await clickRow(cdp, researched);
+  out.researchedClick = await evaluate(cdp, `(() => { const c = document.querySelector('#card-root .card');
+    return { value: ${JSON.stringify(researched)}, open: !!c, loading: c ? c.querySelectorAll('[data-state="loading"], .skeleton').length : null }; })()`);
+  await sleep(1500);
+  out.researchedClick.newRequests = net.count - mark;
+  await shot('card-instant');
+  await key(cdp, 'Escape');
+  await sleep(300);
+
+  // (d)+(e) Auto off, reload keeps it, paste makes 0 requests
+  await evaluate(cdp, `document.getElementById('toggle-auto').click()`);
+  out.afterToggleOff = await header();
+  await shot('control-off');
+  await evaluate(cdp, `document.getElementById('toggle-theme').click()`);
+  await sleep(300);
+  await shot('control-off');
+  await evaluate(cdp, `document.getElementById('toggle-theme').click()`);
+  const loaded = new Promise((r) => cdp.on('Page.loadEventFired', r));
+  await cdp.send('Page.reload', { ignoreCache: false });
+  await loaded;
+  await sleep(500);
+  out.afterReload = await header();
+  const mark2 = net.count;
+  await paste(cdp, text);
+  await sleep(delay + 2500);
+  out.autoOffPasteRequests = net.count - mark2;
+
+  // (f) Auto on again, Live off while a background request is in flight
+  await evaluate(cdp, `document.getElementById('toggle-auto').click()`);
+  out.afterToggleOn = await header();
+  await evaluate(cdp, `document.getElementById('toggle-theme').click()`);
+  await sleep(300);
+  await shot('control-on');
+  await evaluate(cdp, `document.getElementById('toggle-theme').click()`);
+  // Forget the cache by reloading, so the run starts again; then wait for a request in flight.
+  const loaded2 = new Promise((r) => cdp.on('Page.loadEventFired', r));
+  await cdp.send('Page.reload', { ignoreCache: false });
+  await loaded2;
+  await sleep(500);
+  const mark3 = net.count;
+  await paste(cdp, text);
+  for (let i = 0; i < 100; i++) { const st = await status(); if (st.stats.inFlight > 0 && st.stats.requests >= 2) break; await sleep(50); }
+  await evaluate(cdp, `document.getElementById('toggle-live').click()`);
+  const offAt = net.count;
+  out.liveOff = await header();
+  await shot('control-disabled-live-off');
+  await sleep(delay * 2 + 2000);
+  const tail = net.since(mark3);
+  out.liveOffRun = { beforeOff: offAt - mark3, afterOff: net.count - offAt,
+    lastBeforeOff: tail[offAt - mark3 - 1] ? { url: tail[offAt - mark3 - 1].url, failed: tail[offAt - mark3 - 1].failed ?? null, status: tail[offAt - mark3 - 1].status ?? null } : null,
+    status: await status() };
+  out.console = logs;
+  out.shots = shots;
+  await rm(dir, { recursive: true, force: true });
+  return out;
+}
+
 // ---------------------------------------------------------------- main
 const [which, scenario = 'matrix', ...rest] = process.argv.slice(2);
 const bin = BINARIES[which] || which;
-if (!bin || !existsSync(bin)) { console.error('usage: node scripts/qa_browser.mjs <chromium|brave|path> <matrix|links|static|perf|hostile|a11y|cidr> [--iocs a,b] [--wrap off] [--shots dir] [--root dir]'); process.exit(2); }
+if (!bin || !existsSync(bin)) { console.error('usage: node scripts/qa_browser.mjs <chromium|brave|path> <matrix|links|static|perf|hostile|a11y|cidr|auto> [--iocs a,b] [--wrap off] [--shots dir] [--root dir] [--delay ms]'); process.exit(2); }
 const opts = {};
 for (let i = 0; i < rest.length; i += 2) {
   if (rest[i] === '--iocs') opts.iocs = rest[i + 1].split(',');
   if (rest[i] === '--wrap') opts.wrap = rest[i + 1];
   if (rest[i] === '--shots') opts.shots = resolve(rest[i + 1]);
+  if (rest[i] === '--delay') opts.delay = rest[i + 1];
   if (rest[i] === '--root') APP = resolve(rest[i + 1]); // test another checkout or an unzipped release (perf baseline: main)
 }
-const SCENARIOS = { matrix, links, static: staticChecks, perf, hostile, a11y, cidr };
+const SCENARIOS = { matrix, links, static: staticChecks, perf, hostile, a11y, cidr, auto };
 const b = await launch(bin);
 b.bin = bin;
+// Phase 08a: every scenario but `auto` measures click-only behaviour, as in 1.0.0 (a fresh profile would default to on).
+if (scenario !== 'auto') {
+  await b.cdp.send('Page.enable');
+  await b.cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `try { if (localStorage.getItem('nxi.auto') === null) localStorage.setItem('nxi.auto', 'false'); } catch (e) {}` });
+}
 try {
   const started = new Date();
   const result = await SCENARIOS[scenario](b, opts);
