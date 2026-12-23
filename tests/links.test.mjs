@@ -1,4 +1,4 @@
-// NXI links.test.mjs: VirusTotal and IPinfo launch-URL builders for every IOC type (spec §2.2, R13, S5).
+// NXI links.test.mjs: VirusTotal, IPinfo and AbuseIPDB launch-URL builders for every IOC type (spec §2.2, R13, S5).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadNXI } from './helpers.mjs';
@@ -34,4 +34,12 @@ test('unknown or malformed input gives null, never throws', () => {
     assert.equal(links.vt(bad), null);
     assert.equal(links.ipinfo(bad), null);
   }
+});
+
+test('abuseipdb: IPs and domains use /check/, hashes and unknown types get null', () => {
+  assert.equal(links.abuseipdb({ type: 'ipv4', value: '8.8.8.8' }), 'https://www.abuseipdb.com/check/8.8.8.8');
+  assert.equal(links.abuseipdb({ type: 'ipv6', value: '2001:4860:4860::8888' }), 'https://www.abuseipdb.com/check/2001:4860:4860::8888');
+  assert.equal(links.abuseipdb({ type: 'domain', value: 'example.com' }), 'https://www.abuseipdb.com/check/example.com');
+  for (const [type, value] of [['md5', MD5], ['sha1', SHA1], ['sha256', SHA256], ['url', 'x']]) assert.equal(links.abuseipdb({ type, value }), null);
+  for (const bad of [null, undefined, {}, { type: 'ipv4', value: '' }, { type: 'domain', value: 5 }]) assert.equal(links.abuseipdb(bad), null);
 });

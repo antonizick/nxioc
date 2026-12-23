@@ -150,6 +150,13 @@ test('launch links: hostile values cannot leave the fixed template (encoded path
     const ip = NXI.links.ipinfo({ type: 'ipv4', value: v });
     assert.equal(new URL(ip).host, 'ipinfo.io');
     assert.doesNotMatch(ip.slice('https://ipinfo.io/'.length), /[/?#]/);
+    for (const type of ['ipv4', 'ipv6', 'domain']) {
+      const ab = NXI.links.abuseipdb({ type, value: v });
+      assert.equal(new URL(ab).host, 'www.abuseipdb.com');
+      assert.doesNotMatch(ab.slice('https://www.abuseipdb.com/check/'.length), /[/?#]/);
+    }
+    assert.equal(NXI.links.abuseipdb({ type: 'sha256', value: v }), null);
+    assert.equal(NXI.links.abuseipdb({ type: 'cidr', value: v }), null);
   }
 });
 

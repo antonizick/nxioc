@@ -24,7 +24,7 @@ const pairs = [
   // Phase 05 card: indicators level word and bar on the card panel; launch-button labels on the brand colours.
   // The launch labels are 1.2rem bold (19.2 px >= 18.66 px bold = WCAG "large text"), so their AA minimum is 3:1.
   ['ind-gray', 'panel', 4.5], ['ind-amber', 'panel', 4.5], ['ind-red', 'panel', 4.5],
-  ['vt-fg', 'vt-bg', 4.5], ['ipinfo-fg', 'ipinfo-bg', 3],
+  ['vt-fg', 'vt-bg', 4.5], ['ipinfo-fg', 'ipinfo-bg', 3], ['abuseipdb-fg', 'abuseipdb-bg', 4.5],
   // Phase 06a: selected IOC rows (value, marker, accent bar). The preamble pane and popup reuse text/muted/accent on --panel (above).
   ['text', 'selected', 4.5], ['muted', 'selected', 4.5],
   ['selected-border', 'selected', 3], ['selected-border', 'panel', 3],

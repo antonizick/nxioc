@@ -1,4 +1,4 @@
-// NXI links.js: pure VirusTotal and IPinfo launch-URL builders (spec §2.2, R13, S5).
+// NXI links.js: pure VirusTotal, IPinfo and AbuseIPDB launch-URL builders (spec §2.2, R13, S5).
 // No DOM access; the value comes only from the extractor's validated IOC and is URL-encoded per path segment.
 (function (root) {
   'use strict';
@@ -42,5 +42,24 @@
     return m && IPINFO_RANGE_LENGTHS[m[2]] ? 'https://ipinfo.io/ips/' + encodeSegment(m[1]) + '/' + m[2] : null;
   }
 
-  NXI.links = { vt: vt, ipinfo: ipinfo, encodeSegment: encodeSegment };
+  // AbuseIPDB check page (link-out only, ADR-0025): /check/<ip|domain> and /check-block/<network>/<len>. A domain URL
+  // is redirected by AbuseIPDB to the report of the address it resolves to. Block pages exist only for IPv4 /24-/31 and
+  // the IPv6 prefixes listed here; every other length lands on the AbuseIPDB home page (Phase 08b browser probe,
+  // docs/NXI_QA.md), so those get no button. Hashes: AbuseIPDB has no file lookup.
+  const ABUSEIPDB_V4_LENGTHS = { 24: true, 25: true, 26: true, 27: true, 28: true, 29: true, 30: true, 31: true };
+  const ABUSEIPDB_V6_LENGTHS = { 52: true, 56: true, 64: true, 96: true, 120: true, 127: true };
+  function abuseipdb(ioc) {
+    const base = 'https://www.abuseipdb.com/';
+    if (isIp(ioc)) return base + 'check/' + encodeSegment(ioc.value);
+    if (ioc && ioc.type === 'domain' && typeof ioc.value === 'string' && ioc.value !== '') return base + 'check/' + encodeSegment(ioc.value);
+    if (!ioc || ioc.type !== 'cidr' || typeof ioc.value !== 'string') return null;
+    const X = NXI.extract;
+    const net = X && typeof X.cidrNetwork === 'function' ? X.cidrNetwork(ioc.value) : null;
+    const m = /^([0-9a-fA-F.:]+)\/(\d{1,3})$/.exec(net || '');
+    if (!m) return null;
+    const v6 = m[1].indexOf(':') !== -1;
+    return (v6 ? ABUSEIPDB_V6_LENGTHS : ABUSEIPDB_V4_LENGTHS)[m[2]] ? base + 'check-block/' + encodeSegment(m[1]) + '/' + m[2] : null;
+  }
+
+  NXI.links = { vt: vt, ipinfo: ipinfo, abuseipdb: abuseipdb, encodeSegment: encodeSegment };
 })(globalThis);

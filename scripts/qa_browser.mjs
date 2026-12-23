@@ -168,6 +168,7 @@ function sourceOf(url) {
   if (/stat\.ripe\.net\/data\/rir/.test(url)) return 'ripe-rir';
   if (/internetdb\.shodan\.io/.test(url)) return 'internetdb';
   if (/ipinfo\.io/.test(url)) return 'ipinfo';
+  if (/abuseipdb\.com/.test(url)) return 'abuseipdb';
   if (/dns\.google.*type=A$/.test(url)) return 'dns-a';
   if (/dns\.google.*type=MX/.test(url)) return 'dns-mx';
   if (/dns\.google.*type=NS/.test(url)) return 'dns-ns';
@@ -247,7 +248,7 @@ async function links(b, opts) {
   const out = [];
   for (const value of opts.iocs) {
     const ioc = await evaluate(cdp, `NXI.extract.classify(${JSON.stringify(value)})`);
-    const hrefs = await evaluate(cdp, `(() => { const i = NXI.extract.classify(${JSON.stringify(value)}); return [NXI.links.vt(i), NXI.links.ipinfo(i)].filter(Boolean); })()`);
+    const hrefs = await evaluate(cdp, `(() => { const i = NXI.extract.classify(${JSON.stringify(value)}); return [NXI.links.vt(i), NXI.links.ipinfo(i), NXI.links.abuseipdb(i)].filter(Boolean); })()`);
     for (const href of hrefs) {
       const t = await cdp.send('Target.createTarget', { url: href });
       await sleep(10000);

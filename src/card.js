@@ -336,6 +336,12 @@
     return { level: ind.level, text: text };
   }
 
+  function reputationText(links, type) {
+    if (links.vt && links.abuseipdb) return 'Reputation checks live on VirusTotal and AbuseIPDB';
+    if (links.vt || (!links.abuseipdb && type !== 'cidr')) return 'Reputation checks live on VirusTotal';
+    return links.abuseipdb ? 'Reputation checks live on AbuseIPDB' : NO_REPUTATION_TEXT;
+  }
+
   // The whole card as plain data. ctx: { mode: 'raw'|'defanged' }.
   function buildModel(ioc, entry, ctx) {
     const c = ctx || {};
@@ -343,7 +349,11 @@
     const type = ioc && ioc.type;
     const value = ioc && typeof ioc.value === 'string' ? ioc.value : '';
     const defang = NXI.extract && NXI.extract.defang;
-    const links = { vt: NXI.links ? NXI.links.vt(ioc) : null, ipinfo: NXI.links ? NXI.links.ipinfo(ioc) : null };
+    const links = {
+      vt: NXI.links ? NXI.links.vt(ioc) : null,
+      ipinfo: NXI.links ? NXI.links.ipinfo(ioc) : null,
+      abuseipdb: NXI.links ? NXI.links.abuseipdb(ioc) : null,
+    };
     const model = {
       value: value,
       display: c.mode === 'defanged' && typeof defang === 'function' ? defang(ioc) : value,
@@ -352,8 +362,8 @@
       indicators: indicatorModel(e),
       note: null,
       sections: [],
-      // VirusTotal has no page for a range (§4.12): without a VT button the block says so instead (never empty).
-      reputation: links.vt || type !== 'cidr' ? 'Reputation checks live on VirusTotal' : NO_REPUTATION_TEXT,
+      // VirusTotal has no page for a range (§4.12): the block names the reputation buttons that exist, or says so (never empty).
+      reputation: reputationText(links, type),
       links: links,
     };
     if (e.skipped === 'reserved') {
@@ -613,10 +623,11 @@
     card.appendChild(rep);
 
     // No launch buttons (a CIDR without a verified page, §4.12): no footer at all, so the card does not end in a gap.
-    if (model.links.vt || model.links.ipinfo) {
+    if (model.links.vt || model.links.ipinfo || model.links.abuseipdb) {
       const foot = el('footer', 'card-launch');
       if (model.links.vt) foot.appendChild(launch(model.links.vt, 'launch-vt', 'VirusTotal'));
       if (model.links.ipinfo) foot.appendChild(launch(model.links.ipinfo, 'launch-ipinfo', 'IPinfo'));
+      if (model.links.abuseipdb) foot.appendChild(launch(model.links.abuseipdb, 'launch-abuseipdb', 'AbuseIPDB'));
       card.appendChild(foot);
     }
 
