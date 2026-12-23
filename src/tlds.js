@@ -1,5 +1,5 @@
 // NXI tlds.js: GENERATED IANA TLD snapshot (scripts/update_tlds.mjs); data only, do not edit by hand.
-// Source: https://data.iana.org/TLD/tlds-alpha-by-domain.txt Version 2026121500, Last Updated Tue Dec 15 07:07:01 2026 UTC; 1435 TLDs (IDNs as punycode).
+// Source: https://data.iana.org/TLD/tlds-alpha-by-domain.txt Version 2026122300, Last Updated Wed Dec 23 07:07:01 2026 UTC; 1435 TLDs (IDNs as punycode).
 (function (root) {
   'use strict';
   const NXI = (root.NXI = root.NXI || {});
