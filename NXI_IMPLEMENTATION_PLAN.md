@@ -1,7 +1,7 @@
 # NXI: NXIOC Extractor Implementation Plan
 
 **Spec:** [`docs/NXI_SPECIFICATION.md`](docs/NXI_SPECIFICATION.md). **Decisions:** [`docs/NXI_DECISIONS.md`](docs/NXI_DECISIONS.md). **Agent rules:** [`CLAUDE.md`](CLAUDE.md). **Shared phase instructions:** [`prompts/NXI_shared-instructions.md`](prompts/NXI_shared-instructions.md)
-**Last updated:** 2026-12-23 09:16 CST (phase 08a complete)
+**Last updated:** 2026-12-23 09:36 CST (phase 08b complete)
 
 
 **Status values:** ⬜ Not started · 🔄 In progress · ⛔ Blocked · ✅ Complete. Always write the icon **and** the word.
@@ -402,7 +402,7 @@ Newest entries at the bottom. Format: `### YYYY-MM-DD HH:MM TZ: Phase NN: <title
 - **Tests:** 131 pass (new `autoresearch.test.mjs` 19: order and skips, one at a time with delay from done incl. a domain's IP, settle restart, click jump and leave, idle wait, re-extraction, cancel/abort/restart, emptied list, 429 pause vs ipinfo 429, clamping, settings, notice, header markup, targets, cue, `bindBooleanPref`, control with Live off/on and toggles, pause announcement, `check.mjs` gate). `check.mjs` 7/7, `contrast.mjs` all pass (no new colour pair: ✓ is `--on-accent` on `--accent`, disabled uses `--muted` on `--bg`).
 
 ### 2026-12-23 09:36 CST: Phase 08b: AbuseIPDB launch button (✅ Complete)
-- **Timeline:** started 2026-12-23 09:31 CST (claim commit 907824a) · finished 2026-12-23 09:36 CST · merged not merged yet
+- **Timeline:** started 2026-12-23 09:31 CST (claim commit 907824a) · finished 2026-12-23 09:36 CST · merged 2026-12-23 09:36 CST
 - **Model:** n/a (manual session; ran as Sonnet 5.5 `claude-sonnet-5-5`, as listed)
 - **Built:** `NXI.links.abuseipdb` (pure; `/check/<ip|domain>`, `/check-block/<net>/<len>` for IPv4 /24–/31 and IPv6 /52, /56, /64, /96, /120, /127; `null` otherwise); card footer order VirusTotal, IPinfo, AbuseIPDB; reputation text by buttons present; `--abuseipdb-bg/fg` (`#ff0000` from the logo file, black label 5.25:1); `qa_browser.mjs abuse` scenario and `links` extended.
 - **Docs:** spec §4.14, ADR-0025 addendum, README (link-out table, Known limitations), user guide, architecture, threat model T6, THIRD_PARTY_NOTICES, QA §13 and three screenshots, CHANGELOG.
