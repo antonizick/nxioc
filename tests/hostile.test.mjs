@@ -160,6 +160,22 @@ test('launch links: hostile values cannot leave the fixed template (encoded path
   }
 });
 
+test('row buttons (Phase 08c): NXI.links.all keeps every hostile value inside its fixed host and one path segment', () => {
+  const NXI = loadNXI(FILES);
+  const HOSTS = { vt: 'www.virustotal.com', ipinfo: 'ipinfo.io', abuseipdb: 'www.abuseipdb.com' };
+  for (const v of ['../../evil?x=1#frag', 'javascript:alert(1)', '//evil.example', 'a b<c>"d', '‮', '1.2.3.4/../../x']) {
+    for (const type of ['ipv4', 'ipv6', 'domain', 'md5', 'sha1', 'sha256', 'cidr']) {
+      for (const l of NXI.links.all({ type, value: v })) {
+        const u = new URL(l.href);
+        assert.equal(u.protocol, 'https:');
+        assert.equal(u.host, HOSTS[l.id], l.href);
+        assert.equal(u.search + u.hash, '', l.href);
+        assert.equal(l.href, NXI.links[l.id]({ type, value: v })); // the same builder as the card footer
+      }
+    }
+  }
+});
+
 test('memo wrap: soft for normal pastes, off above NOWRAP_CHARS (2 MiB paste layout, ADR-0021)', () => {
   const NXI = loadNXI(['tlds.js', 'extract.js', 'app.js']);
   assert.equal(NXI.app.memoWrap(0), 'soft');

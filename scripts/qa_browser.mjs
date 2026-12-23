@@ -698,10 +698,152 @@ async function auto(b, opts) {
   return out;
 }
 
+// ---------------------------------------------------------------- Phase 08c: research buttons on every row
+// rows  [--shots dir]  row buttons vs the card footer (same set, order and hrefs), Defanged keeps raw hrefs, one aligned
+//                      right-hand column at 1400/1280/860 px with no horizontal scroll, Tab order unchanged, trusted
+//                      clicks on a row button (left and middle): new tab, opener null, 0 page requests, no copy, no card
+//                      change, no selection change; screenshots in both themes, narrow, an added row.
+//  rowperf [--root dir] render cost of the golden sample and a 500-row group (IocList.show to painted), median of 7.
+const LONG_DOMAIN = 'a-rather-long-subdomain-label-used-to-test-wrapping.reporting.example.com';
+async function rows(b, opts) {
+  const { cdp } = b;
+  const net = recordNetwork(cdp);
+  const logs = consoleLog(cdp);
+  const shots = [];
+  async function shot(name) {
+    if (!opts.shots) return;
+    await mkdir(opts.shots, { recursive: true });
+    const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 82 });
+    const file = join(opts.shots, `NXI_phase08c-${name}.jpg`);
+    await writeFile(file, Buffer.from(data, 'base64'));
+    shots.push(file);
+  }
+  async function width(w) {
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: 900, deviceScaleFactor: 1, mobile: false });
+    await sleep(400);
+  }
+  await openApp(cdp);
+  await evaluate(cdp, `document.documentElement.getAttribute('data-theme') === 'light' && document.getElementById('toggle-theme').click()`);
+  const sample = await readFile(join(APP, 'samples', 'NXI_mixed-sample.txt'), 'utf8');
+  await paste(cdp, sample + '\nLong name: ' + LONG_DOMAIN + '\n');
+  // An added row (as a card's Add would make it), so the ✕ + buttons layout is measured too.
+  await evaluate(cdp, `NXI.iocList.addIocs(['one.one.one.one'], { from: '1.1.1.1', field: 'Hostnames' }).added.length`);
+  await sleep(300);
+  const out = {};
+  // 1. Row buttons vs NXI.links.all and vs the card model's footer list.
+  out.rowsVsCard = await evaluate(cdp, `(() => { const bad = []; let n = 0; const sets = {};
+    for (const li of document.querySelectorAll('#iocs li.ioc')) { n++;
+      const ioc = li.nxiIoc; const a = [...li.querySelectorAll('.row-launch a')];
+      const card = NXI.card.buildModel(ioc, { status: 'done', sections: {}, sources: {} }, { mode: NXI.display.mode }).launch;
+      const rowIds = a.map((x) => x.className.match(/row-launch-(\\w+)$/)[1]).join(' '); const cardIds = card.map((l) => l.id).join(' ');
+      sets[ioc.type + (ioc.type === 'cidr' ? ' ' + ioc.value : '')] = a.map((x) => x.textContent).join(' · ');
+      if (rowIds !== cardIds || a.some((x, i) => x.href !== card[i].href)) bad.push(ioc.value);
+      if (a.some((x) => x.target !== '_blank' || x.rel !== 'noopener noreferrer' || x.tabIndex !== -1)) bad.push('attrs ' + ioc.value);
+      const lastEl = li.lastElementChild; if (a.length && !lastEl.classList.contains('row-launch')) bad.push('not last ' + ioc.value);
+    } return { rows: n, mismatches: bad, labelsByType: sets }; })()`);
+  // 2. Defanged keeps raw hrefs.
+  await evaluate(cdp, `document.getElementById('btn-defanged').click()`);
+  await sleep(300);
+  out.defanged = await evaluate(cdp, `(() => { const r = NXI.iocList.rowFor('8.8.8.8'); return { text: r.querySelector('.ioc-value').textContent,
+    hrefs: [...r.querySelectorAll('.row-launch a')].map((a) => a.href) }; })()`);
+  // 3. Alignment and horizontal scroll per width.
+  const alignExpr = `(() => { const pane = document.getElementById('iocs'); const cols = {}; const rights = new Set(); let wrapped = 0;
+    for (const li of pane.querySelectorAll('li.ioc')) { const g = li.querySelector('.row-launch'); if (!g) continue;
+      const gr = g.getBoundingClientRect(); rights.add(Math.round(gr.right)); const v = li.querySelector('.ioc-value').getBoundingClientRect();
+      if (gr.top >= v.bottom - 1) wrapped++;
+      for (const a of g.children) { const id = a.className.match(/row-launch-(\\w+)$/)[1]; const r = a.getBoundingClientRect();
+        (cols[id] = cols[id] || new Set()).add(Math.round(r.left) + '-' + Math.round(r.right)); } }
+    const one = Object.fromEntries(Object.entries(cols).map(([k, v]) => [k, [...v]]));
+    return { groupRightEdges: [...rights], columns: one, aligned: rights.size === 1 && Object.values(one).every((v) => v.length === 1),
+      wrappedRows: wrapped, paneScrollWidth: pane.scrollWidth, paneClientWidth: pane.clientWidth, hScroll: pane.scrollWidth > pane.clientWidth,
+      pageHScroll: document.documentElement.scrollWidth > document.documentElement.clientWidth }; })()`;
+  out.layout = {};
+  for (const w of [1400, 1280, 860]) { await width(w); out.layout[w] = await evaluate(cdp, alignExpr); }
+  await width(1400);
+  await evaluate(cdp, `document.getElementById('btn-raw').click()`);
+  await sleep(300);
+  await evaluate(cdp, `document.getElementById('iocs').scrollTop = 0`);
+  await shot('list-row-buttons-dark');
+  // 4. Keyboard: no row button is a tab stop; the rows still are.
+  out.keyboard = await evaluate(cdp, `(() => { const p = document.getElementById('iocs');
+    return { rowTabStops: p.querySelectorAll('li.ioc[tabindex="0"]').length, launchTabStops: [...p.querySelectorAll('.row-launch a')].filter((a) => a.tabIndex >= 0).length,
+      launchLinks: p.querySelectorAll('.row-launch a').length, sampleName: p.querySelector('.row-launch a').getAttribute('aria-label') }; })()`);
+  // 5. Trusted clicks on 8.8.8.8's VT button with the card open: new tab, 0 page requests, no copy, card unchanged, selection unchanged.
+  await cdp.send('Target.setDiscoverTargets', { discover: true });
+  const created = [];
+  cdp.on('Target.targetCreated', (p) => { if (p.targetInfo.type === 'page') created.push(p.targetInfo.targetId); });
+  await evaluate(cdp, `document.getElementById('toggle-live').getAttribute('aria-pressed') === 'true' && document.getElementById('toggle-live').click()`);
+  await clickRow(cdp, '8.8.8.8');
+  await sleep(600);
+  await evaluate(cdp, `(() => { window.__copies = 0; const c = navigator.clipboard; if (c && c.writeText) { const w = c.writeText.bind(c); c.writeText = (t) => { window.__copies++; return w(t); }; }
+    const e = document.execCommand.bind(document); document.execCommand = (...a) => { if (a[0] === 'copy') window.__copies++; return e(...a); }; return true; })()`);
+  const before = await evaluate(cdp, `({ open: NXI.card.isOpen(), value: NXI.card.current() && NXI.card.current().value, selected: NXI.selection.count(), status: document.getElementById('status').textContent })`);
+  out.clicks = [];
+  for (const [site, button] of [['vt', 'left'], ['abuseipdb', 'middle']]) {
+    const mark = net.count; const tabsBefore = created.length;
+    const pt = await evaluate(cdp, `(() => { const a = NXI.iocList.rowFor('8.8.8.8').querySelector('.row-launch-${site}'); const r = a.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, href: a.href }; })()`);
+    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
+      await cdp.send('Input.dispatchMouseEvent', { type, x: pt.x, y: pt.y, button, buttons: button === 'left' ? 1 : 4, clickCount: type === 'mouseMoved' ? 0 : 1 });
+    }
+    await sleep(2500);
+    const after = await evaluate(cdp, `({ open: NXI.card.isOpen(), value: NXI.card.current() && NXI.card.current().value, selected: NXI.selection.count(), status: document.getElementById('status').textContent, copies: window.__copies })`);
+    const tab = { opened: created.length - tabsBefore };
+    if (tab.opened) {
+      const id = created[created.length - 1];
+      const list = await (await fetch(`http://127.0.0.1:${b.port}/json/list`)).json();
+      const t = list.find((x) => x.id === id);
+      tab.url = t && t.url;
+      if (t && t.webSocketDebuggerUrl) {
+        const c2 = await connect(t.webSocketDebuggerUrl);
+        const r = await c2.send('Runtime.evaluate', { expression: `({ opener: window.opener === null, referrer: document.referrer, href: location.href })`, returnByValue: true });
+        Object.assign(tab, r.result.value); c2.close();
+      }
+      await cdp.send('Target.closeTarget', { targetId: id });
+    }
+    out.clicks.push({ site, button, expectedHref: pt.href, pageRequests: net.count - mark, before, after, tab });
+  }
+  await key(cdp, 'Escape');
+  await sleep(300);
+  // 6. Screenshots: light theme, an added + selected row, narrow layout.
+  await evaluate(cdp, `NXI.iocList.rowFor('one.one.one.one').nxiBox.click(); NXI.iocList.rowFor('8.8.8.8').nxiBox.click(); true`);
+  await sleep(200);
+  await shot('list-row-buttons-selected-added-dark');
+  await evaluate(cdp, `document.getElementById('toggle-theme').click()`);
+  await sleep(400);
+  await shot('list-row-buttons-light');
+  await evaluate(cdp, `(() => { const p = document.getElementById('iocs'); p.scrollTop = p.scrollHeight; })()`);
+  await sleep(200);
+  await shot('list-row-buttons-added-light');
+  await width(860);
+  await shot('narrow-860px-light');
+  await width(1280);
+  await evaluate(cdp, `document.getElementById('iocs').scrollTop = 0`);
+  await shot('list-1280px-light');
+  out.totalPageRequests = net.all().map((r) => r.url);
+  out.console = logs;
+  out.shots = shots;
+  return out;
+}
+
+async function rowperf(b) {
+  const { cdp } = b;
+  await openApp(cdp);
+  const sample = await readFile(join(APP, 'samples', 'NXI_mixed-sample.txt'), 'utf8');
+  const ips = [];
+  for (const p of ['192.0.2', '198.51.100']) for (let i = 1; i < 251; i++) ips.push(`${p}.${i}`);
+  const measure = (text) => evaluate(cdp, `(async () => { const text = ${JSON.stringify(text)}; const res = NXI.extract.extract(text); const t = [];
+    const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    for (let i = 0; i < 8; i++) { NXI.iocList.show(NXI.extract.extract('')); await frame();
+      const a = performance.now(); NXI.iocList.show(res); const sync = performance.now() - a; await frame(); t.push({ sync, painted: performance.now() - a }); }
+    t.shift(); const med = (k) => { const v = t.map((x) => x[k]).sort((x, y) => x - y); return Math.round(v[v.length >> 1] * 10) / 10; };
+    return { rows: document.querySelectorAll('#iocs li.ioc').length, anchors: document.querySelectorAll('#iocs .row-launch a').length, syncMedianMs: med('sync'), paintedMedianMs: med('painted') }; })()`);
+  return { golden: await measure(sample), group500: await measure(ips.join('\n')) };
+}
+
 // ---------------------------------------------------------------- main
 const [which, scenario = 'matrix', ...rest] = process.argv.slice(2);
 const bin = BINARIES[which] || which;
-if (!bin || !existsSync(bin)) { console.error('usage: node scripts/qa_browser.mjs <chromium|brave|path> <matrix|links|static|perf|hostile|a11y|cidr|auto|abuse> [--iocs a,b] [--wrap off] [--shots dir] [--root dir] [--delay ms]'); process.exit(2); }
+if (!bin || !existsSync(bin)) { console.error('usage: node scripts/qa_browser.mjs <chromium|brave|path> <matrix|links|static|perf|hostile|a11y|cidr|auto|abuse|rows|rowperf> [--iocs a,b] [--wrap off] [--shots dir] [--root dir] [--delay ms]'); process.exit(2); }
 const opts = {};
 for (let i = 0; i < rest.length; i += 2) {
   if (rest[i] === '--iocs') opts.iocs = rest[i + 1].split(',');
@@ -710,7 +852,7 @@ for (let i = 0; i < rest.length; i += 2) {
   if (rest[i] === '--delay') opts.delay = rest[i + 1];
   if (rest[i] === '--root') APP = resolve(rest[i + 1]); // test another checkout or an unzipped release (perf baseline: main)
 }
-const SCENARIOS = { matrix, links, static: staticChecks, perf, hostile, a11y, cidr, auto, abuse };
+const SCENARIOS = { matrix, links, static: staticChecks, perf, hostile, a11y, cidr, auto, abuse, rows, rowperf };
 const b = await launch(bin);
 b.bin = bin;
 // Phase 08a: every scenario but `auto` measures click-only behaviour, as in 1.0.0 (a fresh profile would default to on).
