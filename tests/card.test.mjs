@@ -128,7 +128,8 @@ test('8.8.8.8: real Location, Network and Exposure rows, VT and IPinfo links, ne
   assert.equal(m.typeLabel, 'IPv4');
   assert.equal(m.links.vt, 'https://www.virustotal.com/gui/ip-address/8.8.8.8');
   assert.equal(m.links.ipinfo, 'https://ipinfo.io/8.8.8.8');
-  assert.equal(m.reputation, 'Reputation checks live on VirusTotal');
+  assert.equal(m.links.abuseipdb, 'https://www.abuseipdb.com/check/8.8.8.8');
+  assert.equal(m.reputation, 'Reputation checks live on VirusTotal and AbuseIPDB');
   assert.equal(m.indicators.level, 'gray');
   assert.equal(m.indicators.text, '2 ports');
   assert.doesNotMatch(JSON.stringify(m), /score|verdict|malicious|clean/i);

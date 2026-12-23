@@ -233,3 +233,22 @@ Not exercised against the live service on purpose (no deliberate InternetDB burn
 - `docs/qa/NXI_phase08a-control-off-light.jpg` and `…-control-off-dark.jpg`: unticked (empty box), the 1.0.0 notice.
 - `docs/qa/NXI_phase08a-control-on-dark.jpg`: ticked again in dark, cue `0/11`.
 - `docs/qa/NXI_phase08a-control-disabled-live-off-light.jpg`: Live lookups off: the control dashed and muted, still ticked, the Live-off notice.
+
+## 13. AbuseIPDB launch pages (Phase 08b, 2026-12-23 09:34 CST)
+Browser: Chrome 159 driven through Claude in Chrome (headed, normal profile). curl gets a Cloudflare 403; the browser's check passed by itself. Headless Chromium and Brave (`qa_browser.mjs links`) get title "AbuseIPDB - Error", so those cannot verify this page; **Brave headed is still to be clicked through by Nick.**
+| URL | Final URL | Title / result |
+|---|---|---|
+| `/check/8.8.8.8` | same | 8.8.8.8 \| Google LLC \| AbuseIPDB |
+| `/check/2001:4860:4860::8888` | same | 2001:4860:4860::8888 \| Google LLC \| AbuseIPDB |
+| `/check/example.com` | `/check/104.20.23.154` | 104.20.23.154 \| Cloudflare, Inc. \| AbuseIPDB (resolved address) |
+| `/check-block/8.8.8.0/24` | same | 8.8.8.0/24 \| AbuseIPDB (3 reported IPs) |
+| IPv4 `/25` `/26` `/27` `/28` `/29` `/30` `/31` | same | block report |
+| IPv4 `/8` `/16` `/17` `/20` `/23` | `/` | home page: no button |
+| IPv4 `/32`, IPv6 `/128` | `/check/<ip>` | redirect: not a CIDR length we emit |
+| IPv6 `/52` `/56` `/64` `/96` `/120` `/127` | same | block report |
+| IPv6 `/48` `/49` `/55` | `/` | home page: no button |
+Logo colours: `/img/abuseipdb-logo.svg` fills `#f00` (mark) and `#4d4d4d`, read 2026-12-23 09:34 CST.
+
+
+Footer check (`node scripts/qa_browser.mjs chromium abuse --shots docs/qa`, Live lookups off, 0 network requests, 0 to abuseipdb.com): 8.8.8.8 → VirusTotal, IPinfo, AbuseIPDB; example.com → VirusTotal, AbuseIPDB; 203.0.113.0/24 → IPinfo, AbuseIPDB (reputation text "…on AbuseIPDB"); 172.64.0.0/13 → no footer, range text; hash → VirusTotal only. All links `_blank`, `noopener noreferrer`.
+Screenshots: `docs/qa/NXI_phase08b-card-footer-ip-light.jpg`, `…-ip-dark.jpg`, `…-cidr-light.jpg`.

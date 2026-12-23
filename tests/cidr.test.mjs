@@ -234,7 +234,8 @@ test('CIDR card: RDAP + RIPEstat with a literal "/", Location (country) and Netw
   assert.deepEqual(m.indicators, { level: 'gray', text: 'No signals' });
   assert.equal(m.links.vt, null);
   assert.equal(m.links.ipinfo, 'https://ipinfo.io/ips/8.8.8.0/24');
-  assert.equal(m.reputation, 'No reputation page for ranges; open an address from the range instead');
+  assert.equal(m.links.abuseipdb, 'https://www.abuseipdb.com/check-block/8.8.8.0/24');
+  assert.equal(m.reputation, 'Reputation checks live on AbuseIPDB');
   assert.doesNotMatch(JSON.stringify(m), /score|verdict|malicious|clean/i);
 });
 
@@ -242,7 +243,7 @@ test('CIDR card with no verified launch page (IPv6, /13): no links, the reputati
   const { C } = setup([]);
   for (const v of ['2001:4860::/32', '172.64.0.0/13']) {
     const m = plain(C.buildModel(X.classify(v), { status: 'done', sections: {}, sources: {} }));
-    assert.deepEqual(m.links, { vt: null, ipinfo: null }, v);
+    assert.deepEqual(m.links, { vt: null, ipinfo: null, abuseipdb: null }, v);
     assert.equal(m.reputation, 'No reputation page for ranges; open an address from the range instead');
   }
 });
@@ -297,4 +298,13 @@ test('launch links: a CIDR never yields a VT link; IPinfo only for IPv4 /8, /16,
   assert.equal(new URL(href).host, 'ipinfo.io');
   assert.match(href, /^https:\/\/ipinfo\.io\/ips\/[0-9.]+\/(8|16|24)$/);
   assert.doesNotMatch(href.split('/').pop(), /[/?#]/);
+});
+
+test('AbuseIPDB block links: only the lengths verified in a browser (Phase 08b)', () => {
+  const NXI = loadNXI(FILES);
+  const ab = (v) => NXI.links.abuseipdb({ type: 'cidr', value: v });
+  assert.equal(ab('8.8.8.0/24'), 'https://www.abuseipdb.com/check-block/8.8.8.0/24');
+  assert.equal(ab('8.8.8.77/28'), 'https://www.abuseipdb.com/check-block/8.8.8.64/28');
+  assert.equal(ab('2001:4860:4860::/64'), 'https://www.abuseipdb.com/check-block/2001:4860:4860::/64');
+  for (const v of ['8.8.0.0/16', '8.8.8.0/23', '8.0.0.0/8', '2001:4860:4860::/48', '2001:4860::/32', '2001:4860:4860::/55']) assert.equal(ab(v), null, v);
 });

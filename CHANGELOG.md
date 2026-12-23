@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Added
+- **AbuseIPDB launch button** (Phase 08b, ADR-0025, spec §4.14): IP, domain and CIDR cards end with an **AbuseIPDB** button after VirusTotal and IPinfo, opening `abuseipdb.com/check/…` or `/check-block/…` (IPv4 `/24`–`/31` and IPv6 `/52`, `/56`, `/64`, `/96`, `/120`, `/127`, the lengths verified in a browser). Link-out only: no request, no score. `NXI.links.abuseipdb`; the Reputation text names the buttons present.
 - **Auto-research** (Phase 08a, ADR-0024, spec §4.13): a header toggle, ticked by default, that looks up every listed IP, CIDR and domain in the background after a paste, one IOC at a time with a 5 s pause after each, so cards open already filled in. A click always goes first; hashes and private/reserved values are never auto-researched; a small count (`3/14`) shows progress. Defaults are editable at the top of `src/app.js` (`AUTO_RESEARCH_DEFAULT`, `AUTO_RESEARCH_DELAY_MS`, clamped to at least 1000 ms); the last choice is remembered in `localStorage` as `nxi.auto`. Auto-research pauses for the page session on the first Shodan InternetDB 429.
 - `NXI.lookup.prefetch`, `cancelPrefetch`, `prefetchStatus`, `onPrefetch`, `clampDelay`; `tests/autoresearch.test.mjs` (19 tests); `scripts/qa_browser.mjs auto` scenario (other scenarios now preset Auto-research off).
 
