@@ -252,3 +252,34 @@ Logo colours: `/img/abuseipdb-logo.svg` fills `#f00` (mark) and `#4d4d4d`, read 
 
 Footer check (`node scripts/qa_browser.mjs chromium abuse --shots docs/qa`, Live lookups off, 0 network requests, 0 to abuseipdb.com): 8.8.8.8 → VirusTotal, IPinfo, AbuseIPDB; example.com → VirusTotal, AbuseIPDB; 203.0.113.0/24 → IPinfo, AbuseIPDB (reputation text "…on AbuseIPDB"); 172.64.0.0/13 → no footer, range text; hash → VirusTotal only. All links `_blank`, `noopener noreferrer`.
 Screenshots: `docs/qa/NXI_phase08b-card-footer-ip-light.jpg`, `…-ip-dark.jpg`, `…-cidr-light.jpg`.
+
+## 14. Research buttons on every row (Phase 08c, 2026-12-23 10:03 CST)
+Run: `node scripts/qa_browser.mjs <chromium|brave> rows --shots <dir>` and `… rowperf [--root <checkout>]`, `file://`, headless, 1400 × 900, Auto-research off, Live lookups off for the click checks. Browsers: Chromium 159.0.8154.112, Brave (Chrome/159.0.8154.113). Paste: the golden sample plus a 73-character domain, and one added row (`one.one.one.one` from 1.1.1.1, Hostnames).
+
+| Check | Chromium | Brave |
+|---|---|---|
+| 28 rows: row buttons = `NXI.card.buildModel(…).launch` (ids, order, hrefs), group last, `_blank` + `noopener noreferrer`, `tabIndex -1` | 0 mismatches | 0 mismatches |
+| Labels by type | IPv4/IPv6 `VT · IPinfo · AbuseIPDB`; domain `VT · AbuseIPDB`; MD5/SHA-1/SHA-256 `VT`; `198.51.100.0/24` `IPinfo · AbuseIPDB` | same |
+| Defanged: row text `8.8.8[.]8`, hrefs | raw `…/ip-address/8.8.8.8`, `ipinfo.io/8.8.8.8`, `…/check/8.8.8.8` | same |
+| Alignment (each site's button at one x range; one right edge) at 1400 / 1280 / 860 px | aligned, right edge 1186 / 1066 / 791 px | aligned, same px |
+| Horizontal scroll (IOC pane, page) | none at any width | none |
+| Tab stops in the list | 28 rows, 0 of 69 row links | same |
+| Left-click **VT** on 8.8.8.8 with its card open | new tab `https://www.virustotal.com/gui/ip-address/8.8.8.8`, `window.opener === null`, referrer empty; 0 page requests; 0 clipboard writes; card still open on 8.8.8.8; selection 0 → 0 | same |
+| Middle-click **AbuseIPDB** on 8.8.8.8 | new tab `…/check/8.8.8.8`, opener null; 0 requests, 0 copies, card open | same |
+| Console | empty | empty |
+| Regression: `static` (0 requests on load, paste, interactions; CSP), `a11y` (reduced motion, 200 % zoom, no horizontal scroll), `hostile` | pass | not re-run (unchanged code paths) |
+
+Contrast (`node scripts/contrast.mjs`): label `--text` on `--panel`, `--accent-soft`, `--selected`, `--added-soft` lowest 10.43:1; `--muted` border on the same fills lowest 4.51:1. Stripes (report only): VT 1.88–2.42:1 dark, 5.51–6.80:1 light; IPinfo 3.70–4.77:1 dark, 2.80–3.46:1 light; AbuseIPDB 3.20–4.12:1 dark, 3.24–4.00:1 light (ADR-0026 addendum #4).
+
+Render timings (`rowperf`, `IocList.show` from an empty list, median of 7; "painted" is to the second animation frame, so it moves in 16.7 ms steps). Before = `main` at 1109d84 (no row buttons):
+
+| Case | Chromium before | Chromium after | Brave before (4 runs) | Brave after (4 runs) |
+|---|---|---|---|---|
+| Golden sample, 26 rows (65 buttons) | 6.0 ms / 66.7 ms | 5.2 ms / 66.7 ms | 6.9 ms / 66.7 ms | 8.8 ms / 66.8 ms |
+| 500-row IP group (1,500 buttons) | 74.7 ms / 132.9 ms | 50.8 ms / 136.6 ms | 36.6–79.1 ms / 77–149 ms (median ≈ 84) | 43.6–60.4 ms / 69–114 ms (median ≈ 88) |
+| Without `content-visibility` (first build) | | 140 ms / 238 ms | | |
+
+2 MiB paste (`perf`, 316 rows rendered, 3 runs): Chromium before 435–510 ms to list / 642–726 ms painted, longest task 293–303 ms; after 424–488 / 636–703 ms, 292–340 ms. Brave before 570–704 / 927–1059 ms, 421–551 ms; after 601–632 / 1042–1069 ms, 438–474 ms. Within the 20 % budget.
+
+Screenshots (Chromium): `docs/qa/NXI_phase08c-list-row-buttons-dark.jpg`, `…-list-row-buttons-light.jpg`, `…-list-row-buttons-selected-added-dark.jpg` (ticked 8.8.8.8 and an added row), `…-list-row-buttons-added-light.jpg` (domains with the long name, the added row's ✕ before the buttons, hashes with VT only), `…-list-1280px-light.jpg`, `…-narrow-860px-light.jpg`.
+Not checked here: a headed click-through in Brave and a screen-reader pass (the links carry `aria-label`s; see §8). Gate: Nick reviews the layout in both themes.
